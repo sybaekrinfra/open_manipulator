@@ -40,9 +40,7 @@ start_container() {
         print_update_notice "${CURRENT_VER}" "${LATEST_VER}"
     fi
 
-    ### rmw_zenoh notice (remove later)
-    print_rmw_zenoh_notice
-    ### rmw_zenoh notice (remove later)
+    print_rmw_notice
 
     # Copy udev rule for FTDI (U2D2)
     echo 'KERNEL=="ttyUSB*", DRIVERS=="ftdi_sio", MODE="0666", ATTR{device/latency_timer}="1"' | sudo tee /etc/udev/rules.d/99-u2d2.rules > /dev/null
@@ -81,9 +79,7 @@ enter_container() {
         print_update_notice "${CURRENT_VER}" "${GIT_VER}"
     fi
 
-    ### rmw_zenoh notice (remove later)
-    print_rmw_zenoh_notice
-    ### rmw_zenoh notice (remove later)
+    print_rmw_notice
 
     docker exec -it "$CONTAINER_NAME" bash
 }
@@ -126,13 +122,13 @@ print_update_notice() {
     echo ""
 }
 
-### rmw_zenoh notice (remove later)
-print_rmw_zenoh_notice() {
+# Report local Dockerfile defaults; downloaded images may use different settings.
+print_rmw_notice() {
     W=52
     BAR=$(printf '%*s' $W '' | tr ' ' '=')
-    LINE1="Since v5.0.0, rmw_zenoh_cpp is the default RMW."
-    LINE2="RMW_IMPLEMENTATION is set in ~/.bashrc inside the"
-    LINE3="container."
+    LINE1="Local Dockerfile default: rmw_cyclonedds_cpp."
+    LINE2="ROS_DOMAIN_ID defaults to 39."
+    LINE3="Rebuild the image to apply Dockerfile changes."
     echo ""
     echo "  +${BAR}+"
     printf "  |  %-$((W-2))s|\n" "$LINE1"
@@ -141,7 +137,6 @@ print_rmw_zenoh_notice() {
     echo "  +${BAR}+"
     echo ""
 }
-### rmw_zenoh notice (remove later)
 
 get_current_version() {
     local ver

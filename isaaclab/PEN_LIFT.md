@@ -25,12 +25,14 @@ contact offset `0.5 mm`, rest offset `0`으로 설정합니다.
 
 ## 1. Teleoperation 명령 연결
 
-[LAUNCH.md](../LAUNCH.md)의 Zenoh 데몬과 `omx_ai.launch.py`를 실행합니다.
+[LAUNCH.md](../LAUNCH.md)의 Cyclone DDS / 도메인 39 환경에서 `omx_ai.launch.py`를 실행합니다.
 이 launch는 실제 Follower도 움직인다는 점은 기존과 같습니다.
 새 **호스트 터미널**에서 다음 명령을 실행합니다.
 
 ```bash
 cd ~/open_manipulator
+export ROS_DOMAIN_ID=39
+export RMW_IMPLEMENTATION=rmw_cyclonedds_cpp
 ./isaaclab/run.sh relay
 ```
 

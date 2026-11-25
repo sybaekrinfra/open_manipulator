@@ -13,10 +13,10 @@ RGB 영상을 HDF5 에피소드로 저장합니다. 기본 장면에는 평평�
 
 ## 1. 기존 Teleoperation 실행
 
-[LAUNCH.md](../LAUNCH.md)의 절차로 Zenoh 데몬과 다음 launch를 실행해 둡니다.
+[LAUNCH.md](../LAUNCH.md)의 절차로 Cyclone DDS / 도메인 39 환경에서 다음 launch를 실행해 둡니다.
 
 ```bash
-# 컨테이너 안에서, Zenoh 데몬과 별도 터미널 사용
+# 컨테이너 안에서 실행
 ros2 launch open_manipulator_bringup omx_ai.launch.py
 ```
 
@@ -27,11 +27,15 @@ ros2 launch open_manipulator_bringup omx_ai.launch.py
 
 ```bash
 cd ~/open_manipulator
+export ROS_DOMAIN_ID=39
+export RMW_IMPLEMENTATION=rmw_cyclonedds_cpp
 ./isaaclab/run.sh relay
 ```
 
-기본값은 `ROS_DOMAIN_ID=39`, `RMW_IMPLEMENTATION=rmw_zenoh_cpp`입니다.
+기본값은 `ROS_DOMAIN_ID=39`, `RMW_IMPLEMENTATION=rmw_cyclonedds_cpp`입니다.
+이미 지정된 환경 변수는 유지하므로 이전 Zenoh 설정이 남아 있다면 위처럼 명시적으로 변경합니다.
 ROS는 호스트의 `/opt/ros/jazzy`와 `/usr/bin/python3`를 사용합니다.
+호스트에도 `ros-jazzy-rmw-cyclonedds-cpp` 패키지가 필요하며, 별도 Zenoh 데몬은 필요하지 않습니다.
 같은 호스트의 Isaac 프로세스로 명령을 전달하므로 Isaac Sim 내부의 ROS/RMW 설정은 필요 없습니다.
 
 ```text

@@ -8,6 +8,8 @@ ARG S6_OVERLAY_VERSION=3.2.1.0
 
 # Set environment variables
 ENV DEBIAN_FRONTEND=noninteractive
+ENV ROS_DOMAIN_ID=39
+ENV RMW_IMPLEMENTATION=rmw_cyclonedds_cpp
 
 # Install s6-overlay
 RUN apt-get update && \
@@ -44,7 +46,7 @@ RUN apt-get update && apt-get install -y \
     libglfw3-dev \
     ros-${ROS_DISTRO}-image-transport-plugins \
     ros-${ROS_DISTRO}-usb-cam \
-    ros-${ROS_DISTRO}-rmw-zenoh-cpp \
+    ros-${ROS_DISTRO}-rmw-cyclonedds-cpp \
     vim \
     nano \
     python3-pip \
@@ -78,9 +80,8 @@ RUN echo "source /opt/ros/${ROS_DISTRO}/setup.bash" >> ~/.bashrc  && \
     echo "alias cb='colcon build --symlink-install --cmake-args -DCMAKE_BUILD_TYPE=Release'" >> ~/.bashrc && \
     echo "alias omy_ai='ros2 launch open_manipulator_bringup omy_ai.launch.py'" >> ~/.bashrc && \
     echo "alias omx_ai='ros2 launch open_manipulator_bringup omx_ai.launch.py'" >> ~/.bashrc && \
-    echo "alias zenohd='ros2 run rmw_zenoh_cpp rmw_zenohd'" >> ~/.bashrc && \
-    echo "export ROS_DOMAIN_ID=39" >> ~/.bashrc && \
-    echo "export RMW_IMPLEMENTATION=rmw_zenoh_cpp" >> ~/.bashrc
+    echo 'export ROS_DOMAIN_ID=${ROS_DOMAIN_ID:-39}' >> ~/.bashrc && \
+    echo 'export RMW_IMPLEMENTATION=${RMW_IMPLEMENTATION:-rmw_cyclonedds_cpp}' >> ~/.bashrc
 
 # Create directory for agent Unix Domain Socket
 RUN mkdir -p /var/run/agent && \

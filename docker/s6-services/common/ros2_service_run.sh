@@ -10,6 +10,7 @@ if [ -z "${SERVICE_NAME}" ]; then
 fi
 
 export ROS_DOMAIN_ID=${ROS_DOMAIN_ID:-39}
+export RMW_IMPLEMENTATION=${RMW_IMPLEMENTATION:-rmw_cyclonedds_cpp}
 export ROS_DISTRO=${ROS_DISTRO:-jazzy}
 export COLCON_WS=${COLCON_WS:-/root/ros2_ws}
 export S6_VERBOSITY=${S6_VERBOSITY:-1}

@@ -17,7 +17,7 @@ case "$command_name" in
         source "$ros_setup"
         set -u
         export ROS_DOMAIN_ID="${ROS_DOMAIN_ID:-39}"
-        export RMW_IMPLEMENTATION="${RMW_IMPLEMENTATION:-rmw_zenoh_cpp}"
+        export RMW_IMPLEMENTATION="${RMW_IMPLEMENTATION:-rmw_cyclonedds_cpp}"
         exec /usr/bin/python3 "$SCRIPT_DIR/ros_relay.py" "$@"
         ;;
     record|replay|inspect|test|train|policy)

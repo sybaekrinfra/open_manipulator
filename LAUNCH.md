@@ -8,12 +8,15 @@
 `robotis/open-manipulator:5.1.4` 배포 이미지를 pull해서 실행합니다.
 따라서 로컬 Dockerfile을 수정해도 배포 이미지 내부의 설정은 바뀌지 않습니다.
 
-## ROS_DOMAIN_ID=39로 빌드 및 실행
+## Cyclone DDS / ROS_DOMAIN_ID=39로 빌드 및 실행
 
 다음 두 파일의 설정을 확인합니다. 현재 로컬 파일에는 39가 지정되어 있습니다.
 
-- `docker/Dockerfile`: 컨테이너의 `~/.bashrc`에 `export ROS_DOMAIN_ID=39` 추가
+- `docker/Dockerfile`: `ROS_DOMAIN_ID=39`, `RMW_IMPLEMENTATION=rmw_cyclonedds_cpp` 설정 및 Cyclone DDS 패키지 설치
 - `docker/s6-services/common/ros2_service_run.sh`: `export ROS_DOMAIN_ID=${ROS_DOMAIN_ID:-39}` 설정
+
+Compose에서도 도메인 `39`와 `rmw_cyclonedds_cpp`를 지정합니다.
+기존 Zenoh 이미지에는 Dockerfile 변경이 반영되지 않으므로 아래처럼 다시 빌드합니다.
 
 로컬 이미지를 빌드하고 컨테이너를 재생성합니다.
 
@@ -31,6 +34,8 @@ docker compose -f docker/docker-compose.yml up -d --force-recreate --pull never
 ```bash
 echo "$ROS_DOMAIN_ID"
 # 예상 출력: 39
+echo "$RMW_IMPLEMENTATION"
+# 예상 출력: rmw_cyclonedds_cpp
 ```
 
 이후 로컬 빌드 이미지를 다시 실행할 때는 다음 명령을 사용합니다.
@@ -47,20 +52,10 @@ Dockerfile이나 이미지에 포함되는 서비스 스크립트를 변경했�
 ## Teleoperation 실행
 
 컨테이너가 실행 중인 상태에서 다음 순서로 실행합니다.
+Cyclone DDS에서는 별도의 Zenoh 데몬을 실행하지 않습니다.
 
 ```bash
 # 호스트에서 Docker 컨테이너 진입
-./docker/container.sh enter
-
-# 컨테이너 안에서 Zenoh 데몬 실행
-ros2 run rmw_zenoh_cpp rmw_zenohd
-```
-
-데몬을 실행한 터미널은 유지하고, 다른 터미널에서 Docker에 진입한 뒤
-Teleoperation 실행 명령을 입력합니다.
-
-```bash
-# 다른 호스트 터미널에서 Docker 컨테이너 진입
 ./docker/container.sh enter
 
 # 컨테이너 안에서 Teleoperation 실행
@@ -69,7 +64,7 @@ ros2 launch open_manipulator_bringup omx_ai.launch.py
 
 ## Isaac Sim으로 Teleoperation 명령 전달
 
-Zenoh 데몬과 Teleoperation을 실행한 터미널은 유지하고, 새 호스트 터미널에서
+Teleoperation을 실행한 터미널은 유지하고, 새 호스트 터미널에서
 Docker에 진입해 변환 스크립트를 실행합니다.
 
 ```bash
@@ -79,6 +74,7 @@ cd ~/open_manipulator
 
 # 컨테이너 안에서 실행
 export ROS_DOMAIN_ID=39
+export RMW_IMPLEMENTATION=rmw_cyclonedds_cpp
 python3 /root/ros2_ws/src/open_manipulator/trajectory_to_isaac.py
 ```
 
@@ -99,11 +95,13 @@ ros2 topic echo /isaac/joint_command --once
 ## Isaac Lab 시연 데이터 수집 및 리플레이
 
 호스트의 `~/isaacsim`과 `~/IsaacLab`을 사용합니다. uv나 별도 가상환경은 필요하지 않습니다.
-Zenoh 데몬과 Teleoperation을 실행한 상태에서, 새 호스트 터미널 두 개를 사용합니다.
+Teleoperation을 실행한 상태에서, 새 호스트 터미널 두 개를 사용합니다.
 
 ```bash
 # 호스트 터미널 1: Leader 명령 중계
 cd ~/open_manipulator
+export ROS_DOMAIN_ID=39
+export RMW_IMPLEMENTATION=rmw_cyclonedds_cpp
 ./isaaclab/run.sh relay
 ```
 
@@ -183,10 +181,15 @@ ros2 launch open_manipulator_bringup camera_usb_cam.launch.py name:=camera1 vide
 
 ```bash
 export ROS_DOMAIN_ID=39
+export RMW_IMPLEMENTATION=rmw_cyclonedds_cpp
 echo "$ROS_DOMAIN_ID"
+echo "$RMW_IMPLEMENTATION"
 ```
 
 이 설정은 현재 셸과 이후 그 셸에서 실행하는 프로세스에만 적용됩니다.
 이미 실행 중인 ROS 노드나 다른 셸에는 적용되지 않으므로 해당 노드는
 변경한 환경에서 다시 실행해야 합니다. ROS 통신에 참여하는 다른 장비도
 같은 `ROS_DOMAIN_ID`를 사용하도록 설정합니다.
+호스트에서 ROS 명령이나 relay를 사용할 때도 `rmw_cyclonedds_cpp`로 맞춥니다.
+RMW를 변경한 터미널에서 `ros2 daemon stop`으로 이전 CLI 데몬을 종료한 뒤
+`ros2 topic list` 등으로 다시 확인합니다.
