@@ -500,6 +500,11 @@ yarn-error.log*
 # ROS
 ##############################
 
+## ROS workspace outputs and Docker runtime files
+/install/
+/log/
+/docker/workspace/
+
 ## Colcon/Catkin ignore files
 CATKIN_IGNORE
 AMENT_IGNORE

@@ -9,7 +9,7 @@ if [ -z "${SERVICE_NAME}" ]; then
     exit 1
 fi
 
-export ROS_DOMAIN_ID=${ROS_DOMAIN_ID:-30}
+export ROS_DOMAIN_ID=${ROS_DOMAIN_ID:-39}
 export ROS_DISTRO=${ROS_DISTRO:-jazzy}
 export COLCON_WS=${COLCON_WS:-/root/ros2_ws}
 export S6_VERBOSITY=${S6_VERBOSITY:-1}

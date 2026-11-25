@@ -1,0 +1,175 @@
+# OMX Isaac Lab 시연 수집 및 리플레이
+
+**Monami 153 펜 리프트 수집·리플레이·영상 학습·정책 평가는
+[펜 리프트 가이드](PEN_LIFT.md)를 참고하세요.** 아래는 기본 큐브 장면의 사용법입니다.
+
+이 컴퓨터의 `~/isaacsim` (6.0.1) 내장 Python과 `~/IsaacLab` (3.0)을 사용합니다.
+uv, conda, 별도 가상환경이나 추가 패키지 설치는 필요하지 않습니다.
+명령은 **호스트**의 `~/open_manipulator`에서 실행합니다.
+
+실제 Leader의 관절 명령으로 시뮬레이션 OMX를 움직이고, 관절 상태·큐브 상태·선택적 손목
+RGB 영상을 HDF5 에피소드로 저장합니다. 기본 장면에는 평평한 작업면과 20 g 큐브가 있습니다.
+성공 여부는 사람이 표시하며 자동 성공 판정이나 학습 실행은 포함하지 않습니다.
+
+## 1. 기존 Teleoperation 실행
+
+[LAUNCH.md](../LAUNCH.md)의 절차로 Zenoh 데몬과 다음 launch를 실행해 둡니다.
+
+```bash
+# 컨테이너 안에서, Zenoh 데몬과 별도 터미널 사용
+ros2 launch open_manipulator_bringup omx_ai.launch.py
+```
+
+이 launch는 실제 Follower도 제어합니다. 실제 Leader 명령은
+`/leader/joint_trajectory`로 나옵니다.
+
+## 2. ROS 명령 중계 — 새 호스트 터미널
+
+```bash
+cd ~/open_manipulator
+./isaaclab/run.sh relay
+```
+
+기본값은 `ROS_DOMAIN_ID=39`, `RMW_IMPLEMENTATION=rmw_zenoh_cpp`입니다.
+ROS는 호스트의 `/opt/ros/jazzy`와 `/usr/bin/python3`를 사용합니다.
+같은 호스트의 Isaac 프로세스로 명령을 전달하므로 Isaac Sim 내부의 ROS/RMW 설정은 필요 없습니다.
+
+```text
+실제 Leader → /leader/joint_trajectory → ROS relay → localhost UDP → Isaac Lab
+```
+
+이 경로에서는 `trajectory_to_isaac.py`를 추가로 실행할 필요가 없습니다.
+기존 변환 스크립트를 사용하고 싶다면 중계 명령만 다음으로 바꾸면 됩니다.
+
+```bash
+./isaaclab/run.sh relay --topic /isaac/joint_command --message_type joint_state
+```
+
+두 중계 명령 중 **하나만** 실행합니다. 기본 UDP 포트는 `15339`이며
+동일 PC에서 실행하는 용도입니다. 포트를 바꾸면 relay와 record 모두 `--port`를 맞춥니다.
+
+## 3. 시연 수집 — 또 다른 호스트 터미널
+
+```bash
+cd ~/open_manipulator
+./isaaclab/run.sh record --viz kit --rgb
+```
+
+Isaac Sim 창이 열리며 Play는 자동으로 시작됩니다. 중계가 연결되면 Leader를 따라 움직입니다.
+기존 GUI에서 열어 둔 OMX 장면 대신 **이 명령이 생성하는 장면**을 사용합니다.
+원래 USD의 ROS OmniGraph는 로드하지 않아 제어 입력이 중복되지 않습니다.
+
+녹화 제어는 **record를 실행한 터미널에 아래 문자를 입력하고 Enter**를 누릅니다.
+Isaac Sim 뷰포트의 단축키가 아닙니다.
+
+| 입력 | 기능 |
+|---|---|
+| `r` | 녹화 시작. 새 명령이 들어오면 샘플 저장 시작 |
+| `s` | 현재 에피소드를 성공 시연으로 저장 |
+| `f` | 실패 시연으로 저장 |
+| `u` | 성공 여부 미지정으로 저장 |
+| `d` | 현재 에피소드 버리기 |
+| `reset` | 저장/버리기 후 로봇과 큐브를 초기 상태로 복원 |
+| `q` | 종료. 진행 중인 에피소드는 성공 여부 미지정으로 저장 |
+
+권장 순서: `reset` → Leader 준비 → `r` → 시연 → `s` 또는 `f` → 다음 시연.
+큐브 위치 등 작업 장면은 [scene.py](scene.py)의 `WorkcellCfg`에서 변경할 수 있습니다.
+
+파일은 `isaaclab/datasets/omx_날짜시간.hdf5`로 생성됩니다. 매번 새 파일을 만들며
+기존 파일을 덮어쓰거나 이어 쓰지 않습니다. 저장 위치를 직접 지정할 수도 있습니다.
+
+```bash
+./isaaclab/run.sh record --viz kit --rgb --dataset isaaclab/datasets/pick_001.hdf5
+```
+
+기본값은 제어/저장 `30 Hz`, 물리 `120 Hz`, 손목 영상 `320×240 RGB`입니다.
+영상이 필요 없으면 `--rgb`를 생략합니다. `--rgb --width 640 --height 480`으로 해상도를 바꿉니다.
+카메라는 USD에 만든 `link5/Robot_Camera`의 위치와 30° 장착 방향을 유지합니다.
+
+명령이 0.5초 이상 끊기면 마지막 목표 위치를 유지하고 현재 에피소드를 미지정으로 저장합니다.
+명령이 다시 들어오면 새 에피소드가 시작되어, 누락 구간이 한 시연 안에 섞이지 않습니다.
+입력은 단일 즉시 목표점인 OMX Teleoperation용입니다. 시간 지정 다중점 trajectory는 거부합니다.
+
+## 4. 데이터 확인
+
+```bash
+./isaaclab/run.sh inspect --dataset isaaclab/datasets/pick_001.hdf5
+```
+
+| 데이터 경로 (`data/demo_0/` 기준) | 내용 |
+|---|---|
+| `actions` | 적용한 절대 목표 관절각 `[T, 6]`, rad |
+| `source_commands` | 속도·관절 제한 적용 전 Leader 명령 `[T, 6]`, rad |
+| `obs/joint_pos`, `obs/joint_vel` | 명령 적용 **전** 관절각·각속도 `[T, 7]` |
+| `obs/cube_pose` | 명령 적용 전 큐브 위치·자세 `[T, 7]` |
+| `obs/wrist_rgb` | 선택적 영상 `[T, H, W, 3]`, uint8 |
+| `initial_state` | 첫 샘플 직전 로봇·큐브 전체 상태 |
+| `states` | 명령 적용 **후** 로봇·큐브 전체 상태 |
+| `time`, `command_age` | 시뮬레이션 시각·입력 경과 시간, 초 |
+
+액션 순서는 `joint1, joint2, joint3, joint4, joint5, gripper_joint_1`입니다.
+두 번째 손가락은 첫 번째의 음수 목표각으로 구동하며, 관측에는 두 손가락이 모두 포함됩니다.
+좌표는 m, 관절각은 rad, 속도는 m/s 또는 rad/s, 자세 쿼터니언 순서는 **XYZW**입니다.
+
+`obs[t]`와 `actions[t]`를 학습 입력·정답 쌍으로 사용할 수 있습니다.
+학습 시 에피소드 속성 `success="true"`인 시연을 선택할 수 있습니다.
+프로젝트 전용 스키마 `omx-isaaclab-demo-v1`이며, LeRobot/robomimic 학습 도구에 직접 넣는
+포맷은 아닙니다. 해당 학습기를 연결할 때 포맷 변환 또는 데이터 로더가 추가로 필요합니다.
+
+HDF5는 프레임 단위로 디스크에 기록하고 완료한 에피소드마다 flush합니다.
+강제 종료한 파일에 `_pending` 그룹이 남으면 미완료 시연이며 리플레이 대상에서 제외됩니다.
+수집 데이터는 Git에 포함되지 않습니다.
+
+## 5. 리플레이
+
+중계와 Teleoperation 없이 저장한 데이터만으로 실행할 수 있습니다.
+리플레이 도구는 실제 로봇에 명령을 발행하지 않습니다.
+
+```bash
+# 저장 상태를 복원해 시연 장면 재생: 로봇과 큐브 모두 복원
+./isaaclab/run.sh replay --dataset isaaclab/datasets/pick_001.hdf5 --viz kit
+
+# 저장 액션으로 물리 시뮬레이션을 다시 실행
+./isaaclab/run.sh replay --dataset isaaclab/datasets/pick_001.hdf5 --mode actions --viz kit
+
+# 특정 시연만 0.5배 속도로 재생
+./isaaclab/run.sh replay --dataset isaaclab/datasets/pick_001.hdf5 --episode demo_0 --speed 0.5 --viz kit
+```
+
+기본 `states` 모드는 저장한 상태를 직접 복원합니다. `actions` 모드는 초기 상태부터
+같은 명령으로 다시 물리를 계산하므로 접촉 상황에서는 오차가 생길 수 있습니다.
+명령 모드는 끝날 때 관절 상태의 최대 재현 오차를 출력합니다.
+리플레이는 현재 USD를 렌더링하며 저장된 RGB 동영상 파일을 재생하는 방식은 아닙니다.
+
+데이터에는 USD 파일 지문을 저장합니다. 모델이 바뀌면 리플레이를 중단하므로 수집 당시
+모델을 보관하세요. 저장소 위치를 옮겼다면 `--usd /새경로/omx_f/omx_f.usda`로 지정합니다.
+
+## 장면의 물리 설정
+
+기본 자산은 `open_manipulator_description/urdf/omx_f/omx_f/omx_f.usda`입니다.
+외부 환경 USD 다운로드 없이 로봇과 로컬 메시를 사용합니다.
+아래 설정은 **새 시뮬레이션 장면에만** 적용하며 원본 USD는 수정하지 않습니다.
+
+- 원본 URDF와 대조해 역방향으로 저장된 것이 확인된 관성 주축만 역회전합니다.
+- Newton mimic 대신 두 손가락 모두 위치 Drive로 제어합니다.
+- 마찰은 정지 `0.8`, 운동 `0.6`, 반발 `0`으로 설정합니다.
+- Drive gain은 stiffness `10`, damping `0.3`, 속도 제한은 `4.8 rad/s`입니다.
+- 토크 제한은 joint1–3 `1.5 N·m`, 손목·그리퍼 `0.52 N·m`입니다.
+
+이 값은 수집용 초기 설정이며 실제 모터의 연속 운전 특성을 보정한 모델은 아닙니다.
+정밀한 파지·접촉 학습에는 작업에 맞춘 튜닝이 필요합니다.
+
+## 로봇 없이 자동 확인
+
+```bash
+./isaaclab/run.sh test
+
+# 테스트용 사인파 입력으로 60프레임 저장. 실제 시연 데이터와 구분됩니다.
+./isaaclab/run.sh record --input_source sine --auto_start --max_steps 60 \
+  --rgb --dataset /tmp/omx_test.hdf5 --viz none
+
+./isaaclab/run.sh replay --dataset /tmp/omx_test.hdf5 --mode actions --viz none
+```
+
+`--input_source sine`는 연결 검증 전용입니다. 실제 모방학습 시연으로 사용하지 않습니다.
+경로가 다른 PC에서는 `ISAACSIM_PATH`, `ISAACLAB_PATH` 환경 변수로 설치 위치를 지정합니다.
