@@ -2,6 +2,7 @@
 
 **Monami 153 펜 리프트 수집·리플레이·영상 학습·정책 평가는
 [펜 리프트 가이드](PEN_LIFT.md)를 참고하세요.** 아래는 기본 큐브 장면의 사용법입니다.
+최신 전체 동작 예측 모델의 실행·재학습 명령은 [PEN_LIFT_2.md 14번](PEN_LIFT_2.md#14-초기-영상에서-전체-동작-예측)에 있습니다.
 
 이 컴퓨터의 `~/isaacsim` (6.0.1) 내장 Python과 `~/IsaacLab` (3.0)을 사용합니다.
 uv, conda, 별도 가상환경이나 추가 패키지 설치는 필요하지 않습니다.
@@ -63,6 +64,13 @@ Isaac Sim 창이 열리며 Play는 자동으로 시작됩니다. 중계가 연�
 기존 GUI에서 열어 둔 OMX 장면 대신 **이 명령이 생성하는 장면**을 사용합니다.
 원래 USD의 ROS OmniGraph는 로드하지 않아 제어 입력이 중복되지 않습니다.
 
+녹화 GUI는 위·정면·전체 장면·로봇 손목 카메라의 **4분할 화면**을 기본으로 사용합니다.
+Stage, Layer, Render Settings, Property, Content Browser, Console 등은 숨깁니다.
+배치는 왼쪽 위 Top / 오른쪽 위 Front / 왼쪽 아래 Overview / 오른쪽 아래 Robot Camera입니다.
+화면 표시는 각 `640×480`이며 데이터셋 카메라 해상도에는 영향을 주지 않습니다.
+기본 편집 화면으로 실행하려면 `--layout default`를 추가합니다.
+자세한 설명은 [PEN_LIFT.md](PEN_LIFT.md)의 시연 수집 항목을 참고하세요.
+
 녹화 제어는 **record를 실행한 터미널에 아래 문자를 입력하고 Enter**를 누릅니다.
 Isaac Sim 뷰포트의 단축키가 아닙니다.
 
@@ -86,7 +94,12 @@ Isaac Sim 뷰포트의 단축키가 아닙니다.
 ./isaaclab/run.sh record --viz kit --rgb --dataset isaaclab/datasets/pick_001.hdf5
 ```
 
-기본값은 제어/저장 `30 Hz`, 물리 `120 Hz`, 손목 영상 `320×240 RGB`입니다.
+기본값은 제어/저장 `30 Hz`, 물리 `120 Hz`(펜 작업은 `480 Hz`), 손목 영상 `320×240 RGB`입니다.
+펜 작업은 Speculative CCD와 접촉 솔버를 보강한 `--contact_profile robust`를 기본으로 사용합니다.
+과거 녹화는 리플레이·정책 실행에서 기록 당시의 접촉 설정을 사용합니다.
+새 수집은 `--gripper_profile precision`이 기본입니다. 팔·손목 추종을 강화하고
+그리퍼 힘·속도를 낮추며 PhysX mimic으로 양쪽 손가락을 결합합니다.
+설정 항목이 없는 과거 데이터·체크포인트는 `legacy` 구동을 복원합니다.
 영상이 필요 없으면 `--rgb`를 생략합니다. `--rgb --width 640 --height 480`으로 해상도를 바꿉니다.
 카메라는 USD에 만든 `link5/Robot_Camera`의 위치와 30° 장착 방향을 유지합니다.
 
@@ -112,7 +125,8 @@ Isaac Sim 뷰포트의 단축키가 아닙니다.
 | `time`, `command_age` | 시뮬레이션 시각·입력 경과 시간, 초 |
 
 액션 순서는 `joint1, joint2, joint3, joint4, joint5, gripper_joint_1`입니다.
-두 번째 손가락은 첫 번째의 음수 목표각으로 구동하며, 관측에는 두 손가락이 모두 포함됩니다.
+두 번째 손가락의 목표각은 첫 번째의 음수이며, `precision`에서는 PhysX mimic 제약으로
+실제 각도도 결합합니다. 관측에는 두 손가락이 모두 포함됩니다.
 좌표는 m, 관절각은 rad, 속도는 m/s 또는 rad/s, 자세 쿼터니언 순서는 **XYZW**입니다.
 
 `obs[t]`와 `actions[t]`를 학습 입력·정답 쌍으로 사용할 수 있습니다.
@@ -155,13 +169,19 @@ HDF5는 프레임 단위로 디스크에 기록하고 완료한 에피소드마�
 아래 설정은 **새 시뮬레이션 장면에만** 적용하며 원본 USD는 수정하지 않습니다.
 
 - 원본 URDF와 대조해 역방향으로 저장된 것이 확인된 관성 주축만 역회전합니다.
-- Newton mimic 대신 두 손가락 모두 위치 Drive로 제어합니다.
+- 기본 `precision`은 첫 번째 손가락만 구동하고 두 번째는 PhysX mimic 제약으로 결합합니다.
+- 펜 작업에서 손가락 충돌체는 `convexDecomposition`을 사용합니다.
 - 마찰은 정지 `0.8`, 운동 `0.6`, 반발 `0`으로 설정합니다.
-- Drive gain은 stiffness `10`, damping `0.3`, 속도 제한은 `4.8 rad/s`입니다.
-- 토크 제한은 joint1–3 `1.5 N·m`, 손목·그리퍼 `0.52 N·m`입니다.
+- joint1–3의 stiffness/damping은 `40 / 1.0`, 손목 joint4–5는 `20 / 0.5`입니다.
+- 그리퍼 stiffness/damping은 `2.0 / 0.08`, 토크 제한 `0.08 N·m`, 속도 제한 `0.8 rad/s`입니다.
+- 팔·손목의 토크 제한은 각각 `1.5 / 0.52 N·m`, 속도 제한은 `4.8 rad/s`입니다.
 
-이 값은 수집용 초기 설정이며 실제 모터의 연속 운전 특성을 보정한 모델은 아닙니다.
-정밀한 파지·접촉 학습에는 작업에 맞춘 튜닝이 필요합니다.
+이 값은 시뮬레이션 튜닝값이며 실제 모터의 연속 운전 특성을 보정한 모델은 아닙니다.
+`--gripper_profile legacy`는 종전 `10 / 0.3`, 두 손가락 독립 구동을 사용합니다.
+`soft`는 그리퍼만 부드럽게 하고 팔·손목은 종전 gain을 유지하는 비교용 설정입니다.
+그리퍼만 추가 조정할 때는 `--gripper_stiffness`, `--gripper_damping`,
+`--gripper_effort`, `--gripper_velocity`를 사용합니다. 설정은 데이터에 저장되며
+리플레이·학습 모델 실행에서 복원합니다. 서로 다른 구동 설정의 데이터 혼합은 거부합니다.
 
 ## 로봇 없이 자동 확인
 
@@ -177,3 +197,8 @@ HDF5는 프레임 단위로 디스크에 기록하고 완료한 에피소드마�
 
 `--input_source sine`는 연결 검증 전용입니다. 실제 모방학습 시연으로 사용하지 않습니다.
 경로가 다른 PC에서는 `ISAACSIM_PATH`, `ISAACLAB_PATH` 환경 변수로 설치 위치를 지정합니다.
+
+펜 정책 평가에는 `--reset_mode demo --demo_dataset <수집 파일> --demo_episode demo_0`으로
+시연과 같은 시작 자세·펜 위치를 사용하는 옵션이 있습니다. 고정 조건에서 성공을 확인한 뒤
+`--randomize_demo_pen`으로 위치를 바꾸고, 접근 시연을 학습한 뒤 `--reset_mode home`으로
+평가하세요. 명령과 실제 비교 결과는 [PEN_LIFT.md](PEN_LIFT.md)의 5번 항목에 있습니다.

@@ -20,7 +20,7 @@ case "$command_name" in
         export RMW_IMPLEMENTATION="${RMW_IMPLEMENTATION:-rmw_cyclonedds_cpp}"
         exec /usr/bin/python3 "$SCRIPT_DIR/ros_relay.py" "$@"
         ;;
-    record|replay|inspect|test|train|policy)
+    record|replay|inspect|test|train|policy|expert)
         if [[ ! -x "$ISAACSIM_PATH/python.sh" ]]; then
             echo "Isaac Sim Python not found: $ISAACSIM_PATH/python.sh" >&2
             exit 1
@@ -31,10 +31,11 @@ case "$command_name" in
         fi
         if [[ "$command_name" == inspect ]]; then command_name=inspect_dataset; fi
         if [[ "$command_name" == policy ]]; then command_name=run_policy; fi
+        if [[ "$command_name" == expert ]]; then command_name=scripted_expert; fi
         exec "$ISAACSIM_PATH/python.sh" "$SCRIPT_DIR/$command_name.py" "$@"
         ;;
     *)
-        echo "Usage: $0 {relay|record|replay|inspect|test|train|policy} [arguments]"
+        echo "Usage: $0 {relay|record|replay|inspect|test|train|policy|expert} [arguments]"
         echo "Examples: $0 record --viz kit --rgb"
         echo "          $0 replay --dataset path/to/demos.hdf5 --viz kit"
         ;;

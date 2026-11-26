@@ -49,6 +49,126 @@ docker compose -f docker/docker-compose.yml up -d --pull never
 Dockerfile이나 이미지에 포함되는 서비스 스크립트를 변경했다면 빌드 및
 컨테이너 재생성 절차를 다시 실행합니다.
 
+## 최초 설정: Leader / Follower USB 포트 식별
+
+[ROBOTIS ROS 2 Setup 가이드](https://docs.robotis.com/docs/systems/omx/quick_start_guide/setup_guide/ros2_setup/)의
+포트 설정 절차입니다. 보드를 교체하거나 다른 OMX를 연결할 때도 다시 확인합니다.
+USB 케이블을 분리하기 전에 실행 중인 Teleoperation / bringup을 `Ctrl+C`로 종료합니다.
+
+### 1. USB-C 케이블을 뽑아 Leader와 Follower 구분
+
+Leader와 Follower의 USB-C를 모두 연결한 상태에서 **호스트 터미널**에서 확인합니다.
+
+```bash
+ls -al /dev/serial/by-id/
+```
+
+`usb-ROBOTIS_OpenRB-150_...-if00` 형태의 장치 이름을 기록합니다.
+이제 **Leader USB-C만 뽑고**, 같은 명령을 다시 실행합니다.
+
+```bash
+ls -al /dev/serial/by-id/
+```
+
+- 목록에서 사라진 OpenRB 장치가 **Leader**입니다.
+- OMX 한 쌍만 연결했다면 남아 있는 OpenRB 장치가 **Follower**입니다.
+- 다른 OpenRB 보드도 연결되어 있다면, 공식 가이드처럼 Leader만 연결한 상태와
+  Follower만 연결한 상태에서 각각 확인해 구분합니다.
+
+확인 후 Leader USB-C를 다시 연결하고 두 장치가 모두 보이는지 확인합니다.
+설정에는 `/dev/ttyACM0` 같은 연결 순서에 따라 바뀌는 번호 대신,
+`/dev/serial/by-id/` 아래의 **전체 장치 경로**를 사용합니다.
+같은 보드를 사용하는 동안 이 ID는 유지되며, `ttyACM0` / `ttyACM1` 번호가 바뀌면
+링크가 가리키는 대상만 바뀝니다. 보드를 교체하면 새 ID를 확인해 아래 설정을 갱신합니다.
+
+### 2. 각 launch 파일의 port_name 수정
+
+현재 저장소는 호스트의 `~/open_manipulator`에 있으므로, **호스트에서** 다음 파일을 엽니다.
+
+```bash
+# Leader
+nano ~/open_manipulator/open_manipulator_bringup/launch/omx_l_leader_ai.launch.py
+
+# Follower: Teleoperation용
+nano ~/open_manipulator/open_manipulator_bringup/launch/omx_f_follower_ai.launch.py
+
+# Follower: 단독 실행용
+nano ~/open_manipulator/open_manipulator_bringup/launch/omx_f.launch.py
+```
+
+각 파일에서 `DeclareLaunchArgument('port_name', ...)`에 해당하는 부분을 찾아
+`default_value`만 앞에서 확인한 장치 경로로 변경합니다.
+
+```python
+# omx_l_leader_ai.launch.py의 port_name 기본값
+default_value='/dev/serial/by-id/usb-ROBOTIS_OpenRB-150_9FDE537C50323952582E3120FF07290F-if00',
+
+# omx_f_follower_ai.launch.py와 omx_f.launch.py의 port_name 기본값
+default_value='/dev/serial/by-id/usb-ROBOTIS_OpenRB-150_A3DED38050323952582E3120FF060128-if00',
+```
+
+위 값은 현재 확인한 보드에 맞춰 세 파일에 적용되어 있습니다.
+확인 당시 Leader는 `ttyACM1`, Follower는 `ttyACM0`이었지만, 설정은 고정 ID를 사용합니다.
+다른 보드를 연결할 때는 실제 출력의 `usb-ROBOTIS_OpenRB-150_...-if00` 전체 이름으로 바꿉니다.
+이미 파일에 들어 있는 ID가 현재 보드의 ID와 같다면 변경하지 않아도 됩니다.
+Nano에서는 `Ctrl+O` → Enter로 저장하고 `Ctrl+X`로 종료합니다.
+
+공식 가이드의 `~/ros2_ws/src/open_manipulator/...`는 컨테이너 내부 워크스페이스 경로입니다.
+Docker 안에서 수정하려면 아래 명령을 사용합니다. 컨테이너는 root 사용자이므로
+공식 문서의 `sudo nano`에서 `sudo`를 생략합니다.
+
+```bash
+# 호스트에서 진입
+./docker/container.sh enter
+
+# 컨테이너 안에서 편집하는 경우
+nano ~/ros2_ws/src/open_manipulator/open_manipulator_bringup/launch/omx_l_leader_ai.launch.py
+nano ~/ros2_ws/src/open_manipulator/open_manipulator_bringup/launch/omx_f_follower_ai.launch.py
+nano ~/ros2_ws/src/open_manipulator/open_manipulator_bringup/launch/omx_f.launch.py
+```
+
+호스트 저장소가 `/root/ros2_ws/src/open_manipulator/`에 마운트되므로
+호스트 또는 컨테이너 중 한 곳에서만 수정하면 됩니다.
+
+### 포트 변경 시 확인할 파일 전체 범위
+
+아래 경로는 저장소 루트 기준입니다.
+
+| 파일 | 역할 / 변경 여부 |
+| --- | --- |
+| `open_manipulator_bringup/launch/omx_l_leader_ai.launch.py` | Leader 포트: 위 Leader ID 적용 |
+| `open_manipulator_bringup/launch/omx_f_follower_ai.launch.py` | Teleoperation 및 Docker OMX bringup 서비스의 Follower 포트: 위 Follower ID 적용 |
+| `open_manipulator_bringup/launch/omx_f.launch.py` | 팔로워 단독 실행 포트: 위 Follower ID 적용 |
+| `open_manipulator_bringup/launch/omx_ai.launch.py` | Leader / Follower launch를 호출하므로 별도 포트 수정 불필요 |
+| `open_manipulator_description/urdf/omx_l/omx_l.urdf.xacro`, `open_manipulator_description/urdf/omx_f/omx_f.urdf.xacro` | 위 bringup launch가 `port_name`을 전달하므로 기본값 수정 불필요 |
+| `open_manipulator_description/ros2_control/omx_l.ros2_control.xacro`, `open_manipulator_description/ros2_control/omx_f.ros2_control.xacro` | URDF에서 받은 포트를 하드웨어에 전달하므로 기본값 수정 불필요 |
+| `docker/s6-services/open_manipulator_bringup/run` | OMX 모드에서 `omx_f_follower_ai.launch.py`를 실행하므로 별도 ID 수정 불필요 |
+
+현재 Teleoperation / 팔로워 단독 실행에서는 위 **launch 3개 파일**만 맞추면 됩니다.
+다른 로봇 모델의 launch, 컨트롤러 YAML, Dockerfile / Compose,
+`trajectory_to_isaac.py`, Isaac Sim USD에는 USB ID를 추가할 필요가 없습니다.
+
+사용자 정의 launch나 Xacro 직접 실행으로 하드웨어를 구성할 경우에는 `port_name`에
+해당 보드의 고정 경로를 명시적으로 전달합니다. 위 bringup을 거치지 않으면 Xacro의
+`ttyACM` 기본값이 사용될 수 있습니다.
+
+### 3. 수정 내용을 컨테이너 워크스페이스에 반영
+
+호스트에서 수정했다면 `./docker/container.sh enter`로 진입한 뒤,
+**컨테이너 안에서** bringup 패키지만 다시 빌드합니다.
+
+```bash
+cd /root/ros2_ws
+colcon build --symlink-install --packages-select open_manipulator_bringup
+source install/setup.bash
+
+# 두 장치가 컨테이너에서도 보이는지 확인
+ls -al /dev/serial/by-id/
+```
+
+이 포트 설정만 변경했다면 Docker 이미지를 다시 빌드할 필요는 없습니다.
+두 보드가 연결되고 설정이 반영되었으면 아래 Teleoperation을 실행합니다.
+
 ## Teleoperation 실행
 
 컨테이너가 실행 중인 상태에서 다음 순서로 실행합니다.

@@ -23,14 +23,19 @@ parser.add_argument("--episode_length", type=int, default=0, help="Save an unlab
 parser.add_argument("--usd", type=Path, default=Path(__file__).resolve().parents[1] /
                     "open_manipulator_description/urdf/omx_f/omx_f/omx_f.usda")
 parser.add_argument("--control_hz", type=int, default=30)
-parser.add_argument("--physics_hz", type=int, default=120)
+parser.add_argument("--physics_hz", type=int, default=None,
+                    help="Physics rate; default 480 for pen_lift, 120 for cube")
 parser.add_argument("--rgb", action="store_true")
 parser.add_argument("--width", type=int, default=320)
 parser.add_argument("--height", type=int, default=240)
+parser.add_argument("--layout", choices=("quad", "default"), default="quad",
+                    help="Kit GUI layout: four teleoperation cameras or the standard editor")
 add_task_arguments(parser)
 parser.add_argument("--auto_save_success", action="store_true", help="Save and stop recording after verified pen lift")
 AppLauncher.add_app_launcher_args(parser)
 args = parser.parse_args()
+if args.physics_hz is None:
+    args.physics_hz = 480 if args.task == "pen_lift" else 120
 args.rgb = args.rgb or args.task == "pen_lift"
 args.enable_cameras = args.enable_cameras or args.rgb
 if args.command_timeout <= 0 or args.max_steps < 0 or args.episode_length < 0:
@@ -39,7 +44,9 @@ if not sys.stdin.isatty() and not args.max_steps:
     parser.error("Non-interactive recording requires --max_steps")
 if args.dataset is not None and args.dataset.expanduser().exists():
     parser.error("Dataset already exists; choose a new filename")
-app = AppLauncher(args).app
+launcher = AppLauncher(args)
+app = launcher.app
+args.teleop_quad = not launcher._headless and args.layout == "quad"
 
 import numpy as np
 
@@ -50,6 +57,10 @@ from scene import apply_action, asset_fingerprint, make_world, observation, pen_
 
 def main():
     sim, scene, joint_ids = make_world(args)
+    display = None
+    if args.teleop_quad:
+        from teleop_view import TeleopView
+        display = TeleopView()
     initial = numpy_tree(scene.get_state())
     metadata = {
         "control_hz": args.control_hz, "physics_hz": args.physics_hz,
@@ -139,6 +150,10 @@ def main():
                 target += np.clip(np.asarray(command) - target, -4.8 / args.control_hz, 4.8 / args.control_hz)
                 target = np.clip(target, limits[:, 0], limits[:, 1])
             if armed and valid and writer.pending is None:
+                if args.task == "pen_lift" and float(pen_metrics(scene)["clearance"]) >= args.lift_height:
+                    armed = False
+                    print("[OMX] Pen is already lifted. Reset and record the approach before lifting.", flush=True)
+                    continue
                 writer.start(scene.get_state())
                 tracker = LiftTracker(args.lift_height, args.hold_seconds) if args.task == "pen_lift" else None
                 print("[OMX] Recording started.", flush=True)
@@ -182,6 +197,8 @@ def main():
         writer.close()
         if receiver:
             receiver.close()
+        if display:
+            display.close()
         print(f"[OMX] Finished: {writer.count} saved episodes -> {path}", flush=True)
 
 

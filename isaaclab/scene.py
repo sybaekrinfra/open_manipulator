@@ -19,7 +19,7 @@ from isaaclab.sensors import CameraCfg, ContactSensorCfg
 from isaaclab.utils import configclass
 
 from commands import JOINT_NAMES
-from task import PEN_HOME, SURFACE_Z, lowest_point
+from task import PEN_HOME, SURFACE_Z, lowest_point, gripper_settings
 
 REPO = Path(__file__).resolve().parents[1]
 DEFAULT_USD = REPO / "open_manipulator_description/urdf/omx_f/omx_f/omx_f.usda"
@@ -83,6 +83,10 @@ def make_world(args):
     if args.control_hz > args.physics_hz:
         raise ValueError("Control rate cannot exceed physics rate")
 
+    robust_contacts = (getattr(args, "task", "cube") == "pen_lift"
+                       and getattr(args, "contact_profile", "legacy") == "robust")
+    grip = gripper_settings(args)
+
     @configclass
     class WorkcellCfg(InteractiveSceneCfg):
         surface = AssetBaseCfg(
@@ -102,19 +106,24 @@ def make_world(args):
             spawn=sim_utils.UsdFileCfg(
                 usd_path=str(usd),
                 articulation_props=sim_utils.ArticulationRootPropertiesCfg(
-                    enabled_self_collisions=False, solver_position_iteration_count=16,
-                    solver_velocity_iteration_count=4,
+                    enabled_self_collisions=False, solver_position_iteration_count=32 if robust_contacts else 16,
+                    solver_velocity_iteration_count=8 if robust_contacts else 4,
                 ),
             ),
             init_state=ArticulationCfg.InitialStateCfg(joint_pos={".*": 0.0}),
             actuators={
                 "arm": ImplicitActuatorCfg(
-                    joint_names_expr=["joint[1-3]"], stiffness=10.0, damping=0.3,
+                    joint_names_expr=["joint[1-3]"], stiffness=grip["arm_stiffness"], damping=grip["arm_damping"],
                     effort_limit_sim=1.5, velocity_limit_sim=4.8,
                 ),
-                "wrist_gripper": ImplicitActuatorCfg(
-                    joint_names_expr=["joint[45]", "gripper_joint_[12]"], stiffness=10.0, damping=0.3,
+                "wrist": ImplicitActuatorCfg(
+                    joint_names_expr=["joint[45]"], stiffness=grip["wrist_stiffness"], damping=grip["wrist_damping"],
                     effort_limit_sim=0.52, velocity_limit_sim=4.8,
+                ),
+                "gripper": ImplicitActuatorCfg(
+                    joint_names_expr=["gripper_joint_1"] if grip["mimic"] else ["gripper_joint_[12]"],
+                    stiffness=grip["stiffness"], damping=grip["damping"],
+                    effort_limit_sim=grip["effort"], velocity_limit_sim=grip["velocity"],
                 ),
             },
         )
@@ -135,6 +144,11 @@ def make_world(args):
     ))
     sim.set_camera_view(eye=(0.65, -0.65, 0.5), target=(0.16, 0.0, 0.13))
     cfg = WorkcellCfg(num_envs=1, env_spacing=2.0)
+    if grip["mimic"]:
+        cfg.robot.actuators["gripper_follower"] = ImplicitActuatorCfg(
+            joint_names_expr=["gripper_joint_2"], stiffness=0.0, damping=0.0,
+            effort_limit_sim=0.0, velocity_limit_sim=grip["velocity"],
+        )
     if getattr(args, "task", "cube") == "pen_lift":
         if args.position_jitter < 0 or args.yaw_jitter < 0:
             raise ValueError("Reset jitter must be nonnegative")
@@ -161,6 +175,7 @@ def make_world(args):
             setattr(cfg, f"{side}_contact", ContactSensorCfg(
                 prim_path="{ENV_REGEX_NS}/Robot" + CAMERA_SUFFIX.rsplit("/", 1)[0] + f"/{link}",
                 filter_prim_paths_expr=["{ENV_REGEX_NS}/Pen"], update_period=0.0,
+                max_contact_data_count_per_prim=64 if getattr(args, "audit_contacts", False) else 4,
             ))
     if args.rgb:
         cfg.wrist_camera = CameraCfg(
@@ -173,10 +188,18 @@ def make_world(args):
     # Keep the author's USD intact. Correct the principal-axis inversion found in
     # the URDF conversion only in this new scene's edit layer.
     corrected_axes = correct_inertia_axes(robot_prim)
-    # This workflow drives both fingers explicitly; no Newton/PhysX mimic dependency.
+    # Legacy recordings use two drives; the soft profile uses the PhysX gear constraint.
     finger = stage.GetPrimAtPath(ROBOT_PATH + "/Physics/gripper_joint_2")
     finger.RemoveAPI("NewtonMimicAPI")
     UsdPhysics.DriveAPI.Apply(finger, "angular")
+    if grip["mimic"]:
+        mimic = PhysxSchema.PhysxMimicJointAPI.Apply(finger, UsdPhysics.Tokens.rotZ)
+        mimic.CreateReferenceJointRel().SetTargets([ROBOT_PATH + "/Physics/gripper_joint_1"])
+        mimic.CreateGearingAttr(1.0)
+        mimic.CreateOffsetAttr(0.0)
+        joint = UsdPhysics.RevoluteJoint(finger)
+        joint.CreateLowerLimitAttr(-100.0)
+        joint.CreateUpperLimitAttr(0.0)
     material = UsdShade.Material.Define(stage, "/World/RobotContactMaterial")
     physics_material = UsdPhysics.MaterialAPI.Apply(material.GetPrim())
     physics_material.CreateStaticFrictionAttr(0.8)
@@ -208,10 +231,40 @@ def make_world(args):
             stage.GetPrimAtPath(path).SetInstanceable(False)
         for root in (robot_prim, stage.GetPrimAtPath("/World/envs/env_0/Pen")):
             for prim in Usd.PrimRange(root):
+                if robust_contacts and prim.HasAPI(UsdPhysics.RigidBodyAPI):
+                    # Articulated fingers rotate: speculative CCD accounts for angular
+                    # motion, unlike linear sweep CCD. Apply to the pen as well.
+                    body = PhysxSchema.PhysxRigidBodyAPI.Apply(prim)
+                    body.CreateEnableSpeculativeCCDAttr(True)
+                    body.CreateSolverPositionIterationCountAttr(32)
+                    body.CreateSolverVelocityIterationCountAttr(8)
                 if prim.HasAPI(UsdPhysics.CollisionAPI):
+                    if any(f"/{link}/" in str(prim.GetPath()) for link in ("link6", "link7")):
+                        UsdPhysics.MeshCollisionAPI(prim).CreateApproximationAttr(grip["collision"])
                     collision = PhysxSchema.PhysxCollisionAPI.Apply(prim)
-                    collision.CreateContactOffsetAttr(0.0005)
+                    collision.CreateContactOffsetAttr(0.001 if robust_contacts else 0.0005)
                     collision.CreateRestOffsetAttr(0.0)
+        print(f"[OMX] Pen contacts: profile={getattr(args, 'contact_profile', 'legacy')}, "
+              f"physics={args.physics_hz} Hz, speculative CCD={robust_contacts}, "
+              f"contact offset={1.0 if robust_contacts else 0.5} mm", flush=True)
+    if getattr(args, "teleop_quad", False):
+        # Cameras must exist before renderer/Fabric initialization at sim.reset().
+        views = [
+            ("Top", (0.20, 0.0, 0.85), (0.20, 0.0, 0.0), (0, 1, 0)),
+            ("Front", (0.85, 0.0, 0.24), (0.12, 0.0, 0.16), (0, 0, 1)),
+            ("Overview", (0.65, -0.65, 0.50), (0.16, 0.0, 0.13), (0, 0, 1)),
+        ]
+        for name, eye, target, up in views:
+            camera = UsdGeom.Camera.Define(stage, f"/OmxTeleopViews/{name}")
+            camera.CreateClippingRangeAttr(Gf.Vec2f(0.01, 100.0))
+            camera.CreateFocalLengthAttr(24.0)
+            camera.CreateHorizontalApertureAttr(24.0)
+            camera.CreateVerticalApertureAttr(18.0)
+            matrix = Gf.Matrix4d(1).SetLookAt(
+                Gf.Vec3d(*eye), Gf.Vec3d(*target), Gf.Vec3d(*up)).GetInverse()
+            xform = UsdGeom.Xformable(camera)
+            xform.AddTranslateOp().Set(Gf.Vec3d(*eye))
+            xform.AddOrientOp().Set(Gf.Quatf(matrix.ExtractRotationQuat()))
     sim.reset()
     scene.update(1.0 / args.physics_hz)
     robot = scene["robot"]
@@ -237,7 +290,9 @@ def make_world(args):
             apply_action(scene, action, ids)
             step_world(sim, scene, args)
     print(f"[OMX] Joints: {robot.joint_names}", flush=True)
-    print(f"[OMX] Runtime overrides: {corrected_axes} inverse principal axes, dual finger drives, "
+    print(f"[OMX] Gripper settings: {grip}", flush=True)
+    print(f"[OMX] Runtime overrides: {corrected_axes} inverse principal axes, "
+          f"{'PhysX mimic' if grip['mimic'] else 'dual finger drives'}, "
           "contact friction, capped efforts.", flush=True)
     return sim, scene, ids
 
@@ -257,6 +312,9 @@ def step_world(sim, scene, args):
         scene.write_data_to_sim()
         sim.step()
         scene.update(1.0 / args.physics_hz)
+        auditor = getattr(args, "contact_auditor", None)
+        if auditor is not None:
+            auditor.sample(scene, 1.0 / args.physics_hz)
 
 
 def observation(scene, rgb: bool):

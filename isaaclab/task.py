@@ -7,6 +7,34 @@ import numpy as np
 DEFAULT_PEN = Path(__file__).resolve().parents[1] / "monami_153.usda"
 SURFACE_Z = -0.001
 PEN_HOME = (0.0, -0.8, 0.8, 0.7, 0.0, 0.4)
+GRIPPER_PRESETS = {
+    "legacy": dict(stiffness=10.0, damping=0.3, effort=0.52, velocity=4.8,
+                   collision="convexHull", mimic=False, arm_stiffness=10.0, arm_damping=0.3,
+                   wrist_stiffness=10.0, wrist_damping=0.3),
+    "soft": dict(stiffness=2.0, damping=0.08, effort=0.08, velocity=0.8,
+                 collision="convexDecomposition", mimic=True, arm_stiffness=10.0, arm_damping=0.3,
+                 wrist_stiffness=10.0, wrist_damping=0.3),
+    "precision": dict(stiffness=2.0, damping=0.08, effort=0.08, velocity=0.8,
+                      collision="convexDecomposition", mimic=True, arm_stiffness=40.0, arm_damping=1.0,
+                      wrist_stiffness=20.0, wrist_damping=0.5),
+}
+
+
+def gripper_settings(args):
+    profile = getattr(args, "gripper_profile", "legacy")
+    result = dict(GRIPPER_PRESETS[profile])
+    for key in ("stiffness", "damping", "effort", "velocity"):
+        value = getattr(args, "gripper_" + key, None)
+        if value is not None:
+            result[key] = float(value)
+        if not np.isfinite(result[key]) or result[key] < 0 or (key != "damping" and result[key] == 0):
+            raise ValueError(f"Invalid gripper {key}")
+    return result
+
+
+def gripper_signature(metadata):
+    from types import SimpleNamespace
+    return gripper_settings(SimpleNamespace(**metadata.get("task_options", {})))
 
 
 def add_task_arguments(parser):
@@ -20,22 +48,34 @@ def add_task_arguments(parser):
     parser.add_argument("--lift_height", type=float, default=0.03, help="Minimum pen-bottom clearance [m]")
     parser.add_argument("--hold_seconds", type=float, default=0.5)
     parser.add_argument("--seed", type=int, default=42)
+    parser.add_argument("--contact_profile", choices=("robust", "legacy"), default="robust",
+                        help="Pen contact solver/CCD settings; legacy reproduces older recordings")
+    parser.add_argument("--gripper_profile", choices=tuple(GRIPPER_PRESETS), default="precision")
+    for name in ("stiffness", "damping", "effort", "velocity"):
+        parser.add_argument("--gripper_" + name, type=float, default=None)
 
 
 TASK_OPTIONS = ("task", "pen_x", "pen_y", "pen_yaw", "position_jitter", "yaw_jitter",
-                "lift_height", "hold_seconds", "seed")
+                "lift_height", "hold_seconds", "seed", "contact_profile")
 
 
 def task_metadata(args):
     result = {key: getattr(args, key) for key in TASK_OPTIONS}
+    result["gripper_profile"] = getattr(args, "gripper_profile", "legacy")
+    result.update({"gripper_" + key: value for key, value in gripper_settings(args).items()
+                   if key in ("stiffness", "damping", "effort", "velocity")})
     result["pen_usd"] = str(args.pen_usd.expanduser().resolve())
     return result
 
 
 def restore_task_options(args, metadata):
+    args.gripper_profile = metadata.get("task_options", {}).get("gripper_profile", "legacy")
+    for key in ("stiffness", "damping", "effort", "velocity"):
+        setattr(args, "gripper_" + key, metadata.get("task_options", {}).get("gripper_" + key))
+    args.contact_profile = metadata.get("task_options", {}).get("contact_profile", "legacy")
     for key, value in metadata.get("task_options", {"task": "cube"}).items():
         setattr(args, key, Path(value) if key == "pen_usd" else value)
-    for key, value in dict(pen_usd=DEFAULT_PEN, seed=42).items():
+    for key, value in dict(pen_usd=DEFAULT_PEN, seed=42, contact_profile="legacy").items():
         if not hasattr(args, key):
             setattr(args, key, value)
 
