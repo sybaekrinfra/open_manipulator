@@ -66,21 +66,30 @@ def augment_proprioception(features, labels, normalization, joint_ids, position_
 
 
 def select_episodes(paths, allow_test_data=False, allow_scripted_data=False):
-    """Select only verified successful pen lifts; test data needs an explicit override."""
+    """Select successful lifts with simulated verification or a human real-robot label."""
     selected, metadata = [], None
     for path in paths:
         with open_dataset(path) as file:
             info = json.loads(file.attrs["metadata"])
+            if info.get('test_only') and not allow_test_data:
+                raise ValueError('Test-only dataset requires --allow_test_data and must not be used for deployment')
             if info.get("task_options", {}).get("task") != "pen_lift" or not info.get("rgb"):
                 raise ValueError(f"Expected a pen_lift dataset with wrist RGB: {path}")
             scripted = (allow_scripted_data and info.get("input_source") == "scripted"
                         and info.get("scripted_expert", {}).get("kind") == "kinematic_waypoints_v1")
-            if not allow_test_data and info.get("input_source") != "udp" and not scripted:
+            real = info.get('observation_domain') == 'real' and info.get('input_source') == 'ros_real_teleop'
+            if real and (info.get('units') != 'rad' or info.get('success_label_source') != 'human'):
+                raise ValueError('Real demonstrations require explicit radian units and human success provenance')
+            if not allow_test_data and info.get("input_source") != "udp" and not scripted and not real:
                 raise ValueError(f"Synthetic inputs are not demonstrations: {path}")
             if metadata is not None:
+                if (metadata.get('observation_domain') == 'real') != real:
+                    raise ValueError('Do not silently mix real and simulated camera demonstrations')
                 if gripper_signature(metadata) != gripper_signature(info):
                     raise ValueError(f"Incompatible dataset gripper settings: {path}")
-                for key in ("joint_names", "action_joint_names", "asset_fingerprint", "pen_fingerprint", "control_hz"):
+                keys = ("joint_names", "action_joint_names", "control_hz") + (
+                    ('camera_id', 'task_instruction', 'width', 'height') if real else ('asset_fingerprint', 'pen_fingerprint'))
+                for key in keys:
                     if metadata[key] != info[key]:
                         raise ValueError(f"Incompatible dataset field {key}: {path}")
                 if metadata.get("physics_hz") != info.get("physics_hz"):
@@ -93,8 +102,9 @@ def select_episodes(paths, allow_test_data=False, allow_scripted_data=False):
                 if not name.startswith("demo_") or not episode.attrs.get("complete"):
                     continue
                 success = str(episode.attrs.get("success", "")).lower() == "true"
-                verified = "task/lift_success" in episode and bool(episode["task/lift_success"][()].any())
-                if not allow_test_data and (not success or not verified):
+                verified = not real and "task/lift_success" in episode and bool(episode["task/lift_success"][()].any())
+                human_success = real and episode.attrs.get('label_source') == 'human' and success
+                if not allow_test_data and (not success or not (verified or human_success)):
                     continue
                 if not allow_test_data and "task/clearance" in episode and len(episode["actions"]):
                     start_height = float(episode["task/clearance"][0])

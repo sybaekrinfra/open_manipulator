@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>2. 시뮬레이션에서 배우는 데이터 수집과 모방학습 · OMX-AI 실행 매뉴얼</title><link rel="stylesheet" href="style.css"></head>
+<body><a class="skip" href="#content">본문으로 이동</a><aside><a class="brand" href="index.html">OMX-AI <span>실행 매뉴얼</span></a>
+<p class="edition">준비 → 실행 → 화면 확인 → 결과 읽기</p><label for="search">문서 검색</label><input id="search" type="search" placeholder="데이터, VLA, 시작 자세…"><div id="results" aria-live="polite"></div>
+<nav aria-label="장별 목차"><a class="" href="index.html">OMX-AI 실행 매뉴얼</a><a class="" href="01_SYSTEM.html">1. OMX-AI 시스템 구성</a><a class="active" href="02_SIMULATION.html">2. 시뮬레이션에서 배우는 데이터 수집과 모방학습</a><a class="" href="03_REAL_DATA.html">3. 실물 시연 데이터의 품질</a><a class="" href="04_RESULTS.html">4. 확인한 결과와 실패에서 배운 점</a><a class="" href="05_LEROBOT_VLA_ISAAC.html">5. LeRobot·VLA·Isaac 실습 시작하기</a><a class="" href="06_LESSON_PLAN.html">6. 실행 전 준비와 문제 해결</a><a class="" href="07_VLA_PRACTICE.html">7. 데이터 변환부터 Isaac 실행까지 따라 하기</a><a class="" href="08_MONAMI_CASE.html">8. Monami Pen Lift 실행과 화면 확인</a><a class="" href="09_REAL_WORKFLOW.html">9. 데이터 수집 → VLA 모방학습 → 가상 평가·데이터 증강 → 실물 시연</a></nav><a class="book" href="book.html">전체 매뉴얼 · 인쇄용</a></aside>
+<main id="content"><header><span>ROBOT LEARNING / OMX</span><button id="print" type="button">인쇄 / PDF</button></header>
+<article><h1>2. 시뮬레이션에서 배우는 데이터 수집과 모방학습</h1>
+<p>시뮬레이션의 목적은 로봇의 구조, 관측과 액션의 관계, 에피소드 기록·재생, 정책 평가 과정을 반복해서 실험하는 데 있습니다. 가상 장면에서의 성공을 실제 로봇의 성공으로 옮겨 적지 않습니다.</p>
+<p><img src="../assets/monami_20261203/bc/01_overview.png" alt="Isaac Lab의 OMX-AI와 모나미 펜 작업 장면" /></p>
+<p><em>실제 Isaac 실행에서 캡처한 작업 장면입니다. 접촉과 가상 리프트의 단계별 사진·측정 결과는 <a href="08_MONAMI_CASE.html">8장</a>에 있습니다.</em></p>
+<h2>실습 흐름</h2>
+<ol>
+<li>로봇 USD와 펜·작업면을 불러옵니다.</li>
+<li>Leader의 궤적을 가상 Follower에 전달합니다.</li>
+<li>접근 → 파지 → 리프트 → 유지를 기록합니다.</li>
+<li>저장 상태 재생과 액션으로 물리를 다시 계산하는 재생을 비교합니다.</li>
+<li>성공 시연으로 모방학습하고, 학습에 쓰지 않은 조건에서 평가합니다.</li>
+</ol>
+<p>실행 옵션은 <a href="../../isaaclab/README.md">Isaac 실습 README</a>, 펜 작업의 상세 절차는 <a href="../../isaaclab/PEN_LIFT_IL.md">PEN_LIFT_IL.md</a>를 참고합니다.</p>
+<pre><code class="language-bash">./isaaclab/run.sh record --task pen_lift --auto_save_success --viz kit \
+  --dataset isaaclab/datasets/pen_class_001.hdf5
+./isaaclab/run.sh replay --dataset isaaclab/datasets/pen_class_001.hdf5 --viz kit
+./isaaclab/run.sh inspect --dataset isaaclab/datasets/pen_class_001.hdf5
+</code></pre>
+<h2>물리 모델을 먼저 확인하는 이유</h2>
+<p>펜을 관통하는 현상은 충돌체 누락, 충돌 근사, 빠른 목표 변화, 시간 간격, 접촉·구동 설정을 함께 점검해야 합니다. 외형 메시가 속이 빈 모양이라는 사실만으로 원인을 단정하지 않습니다. 충돌체를 시각화하고 손가락과 펜에 실제 접촉이 생기는지 확인합니다.</p>
+<p>stiffness는 목표각 오차에 대한 복원 강도, damping은 움직임을 감쇠하는 항으로 이해합니다. 값을 올리는 것만으로 잡기가 좋아지는 것은 아닙니다. 토크·속도 제한, 마찰, 물체 질량, 접촉 계산과 함께 결과가 달라집니다. 조정값은 데이터·모델에 남기고 다른 설정의 시연을 무심코 섞지 않습니다.</p>
+<h2>평가에서 구분할 것</h2>
+<p>상태 재생은 저장한 위치를 복원하므로 물리적 파지의 재현 시험과 다릅니다. 액션 재생은 접촉을 다시 계산하므로 오차가 생길 수 있습니다. 시뮬레이션 성공 판정에는 물체 높이와 유지 조건을 쓰지만, 실제 카메라 시연에는 존재하지 않는 물체의 정답 상태를 만들어 넣지 않습니다.</p>
+<p>가상 자동 시연 학습과 그리퍼 재학습 결과는 <a href="../../isaaclab/IL_Virtual_RESULTS_20261202.md">가상 IL 기록</a>, <a href="../../isaaclab/IL_Gripper_RESULTS_20261202.md">그리퍼 실험 기록</a>에 있습니다. 이전 가이드의 모든 중간 명령을 책의 권장 절차로 복제하지 않고, 사용한 환경과 결과를 함께 제시합니다.</p>
+</article><div class="pager"><a href="01_SYSTEM.html">이전 · 1. OMX-AI 시스템 구성</a><a href="03_REAL_DATA.html">다음 · 3. 실물 시연 데이터의 품질</a></div><footer>각 단계의 명령을 순서대로 실행하고 화면·출력·완료 조건을 확인하세요.</footer></main>
+<script src="search-data.js"></script><script src="reader.js"></script></body></html>

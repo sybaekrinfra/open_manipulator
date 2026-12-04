@@ -27,6 +27,9 @@ if args.speed <= 0 or args.max_steps < 0:
     parser.error("speed must be positive; max_steps must be nonnegative")
 dataset = open_dataset(args.dataset)
 metadata = json.loads(dataset.attrs["metadata"])
+if metadata.get('observation_domain') == 'real':
+    dataset.close()
+    parser.error('Real episodes have no simulated scene state; use record-real --review episode_FILE.npz')
 restore_task_options(args, metadata)
 args.usd = args.usd or Path(metadata["usd"])
 args.control_hz = metadata["control_hz"]

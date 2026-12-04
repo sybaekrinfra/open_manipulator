@@ -1,0 +1,158 @@
+{
+  "schema": "omx-vla-lesson-v1",
+  "started_utc": "2026-12-03T05:35:50.887088+00:00",
+  "dataset": "/home/sybae/open_manipulator/isaaclab/datasets/real_pen_001.hdf5",
+  "run_dir": "/home/sybae/open_manipulator/vla/lessons/manual_verified_20261203",
+  "completed": true,
+  "robot_commands_sent": false,
+  "stages": [
+    {
+      "name": "setup",
+      "command": [
+        "/home/sybae/open_manipulator/vla/setup.sh"
+      ],
+      "log": "01_setup.log",
+      "status": "complete",
+      "seconds": 3.6683391440019477
+    },
+    {
+      "name": "convert",
+      "command": [
+        "/home/sybae/open_manipulator/vla/run.sh",
+        "convert",
+        "--dataset",
+        "/home/sybae/open_manipulator/isaaclab/datasets/real_pen_001.hdf5",
+        "--validation_episode",
+        "demo_3",
+        "--output",
+        "/home/sybae/open_manipulator/vla/lessons/manual_verified_20261203/bundle"
+      ],
+      "log": "02_convert.log",
+      "status": "complete",
+      "seconds": 24.059633580007358
+    },
+    {
+      "name": "base_infer",
+      "command": [
+        "/home/sybae/open_manipulator/vla/run.sh",
+        "infer",
+        "--bundle",
+        "/home/sybae/open_manipulator/vla/lessons/manual_verified_20261203/bundle",
+        "--report",
+        "/home/sybae/open_manipulator/vla/lessons/manual_verified_20261203/base.json"
+      ],
+      "log": "03_base_infer.log",
+      "status": "complete",
+      "seconds": 15.832730404014
+    },
+    {
+      "name": "train",
+      "command": [
+        "/home/sybae/open_manipulator/vla/run.sh",
+        "train",
+        "--bundle",
+        "/home/sybae/open_manipulator/vla/lessons/manual_verified_20261203/bundle",
+        "--output",
+        "/home/sybae/open_manipulator/vla/lessons/manual_verified_20261203/checkpoint",
+        "--steps",
+        "2",
+        "--batch_size",
+        "2",
+        "--validate_every",
+        "2",
+        "--validation_batches",
+        "1",
+        "--pipeline_test"
+      ],
+      "log": "04_train.log",
+      "status": "complete",
+      "seconds": 15.950216579978587
+    },
+    {
+      "name": "reload",
+      "command": [
+        "/home/sybae/open_manipulator/vla/run.sh",
+        "infer",
+        "--bundle",
+        "/home/sybae/open_manipulator/vla/lessons/manual_verified_20261203/bundle",
+        "--checkpoint",
+        "/home/sybae/open_manipulator/vla/lessons/manual_verified_20261203/checkpoint/best",
+        "--report",
+        "/home/sybae/open_manipulator/vla/lessons/manual_verified_20261203/reloaded.json"
+      ],
+      "log": "05_reload.log",
+      "status": "complete",
+      "seconds": 14.144086600019364
+    },
+    {
+      "name": "sim",
+      "command": [
+        "/home/sybae/open_manipulator/vla/run.sh",
+        "sim",
+        "--bundle",
+        "/home/sybae/open_manipulator/vla/lessons/manual_verified_20261203/bundle",
+        "--checkpoint",
+        "/home/sybae/open_manipulator/vla/lessons/manual_verified_20261203/checkpoint/best",
+        "--allow_test_policy",
+        "--max_steps",
+        "60",
+        "--replan_steps",
+        "5",
+        "--viz",
+        "kit",
+        "--report",
+        "/home/sybae/open_manipulator/vla/lessons/manual_verified_20261203/sim.json"
+      ],
+      "log": "06_sim.log",
+      "status": "complete",
+      "seconds": 41.42624159998377
+    }
+  ],
+  "simulation": {
+    "schema": "omx-vla-sim-v1",
+    "steps": 60,
+    "physics_hz": 480,
+    "control_hz": 30,
+    "replans": 12,
+    "replan_steps": 5,
+    "mean_inference_seconds": 0.1410522047469082,
+    "bounded_action_steps": 60,
+    "task": "pen_lift",
+    "simulated_lift_success": false,
+    "maximum_pen_clearance_m": -2.456024361663367e-08,
+    "pretrained_only": false,
+    "test_only": true,
+    "training_observation_domain": "real",
+    "evaluation_observation_domain": "simulation",
+    "domain_shift": true,
+    "robot_commands_sent": false,
+    "physical_success_verified": false,
+    "usd": "/home/sybae/open_manipulator/open_manipulator_description/urdf/omx_f/omx_f/omx_f.usda",
+    "checkpoint": "/home/sybae/open_manipulator/vla/lessons/manual_verified_20261203/checkpoint/best"
+  },
+  "dataset_splits": {
+    "train": [
+      {
+        "source_episode": "demo_0",
+        "frames": 594,
+        "source_label": "true",
+        "label_source": "human"
+      },
+      {
+        "source_episode": "demo_8",
+        "frames": 298,
+        "source_label": "true",
+        "label_source": "human"
+      }
+    ],
+    "validation": [
+      {
+        "source_episode": "demo_3",
+        "frames": 396,
+        "source_label": "true",
+        "label_source": "human"
+      }
+    ]
+  },
+  "finished_utc": "2026-12-03T05:37:45.978730+00:00"
+}

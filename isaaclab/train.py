@@ -15,6 +15,7 @@ from torch.utils.data import DataLoader
 from vision import Demonstrations, VisionPolicy, select_episodes, augment_proprioception
 from chunk_vision import ChunkDemonstrations, ChunkVisionPolicy
 from task import PEN_HOME
+from bc_objective import action_loss, augment_images, gripper_metrics
 
 
 def main():
@@ -47,6 +48,14 @@ def main():
                         help="Training-only joint observation noise [rad]; preserve absolute action targets")
     parser.add_argument("--velocity_noise_std", type=float, default=0.0,
                         help="Training-only joint velocity observation noise [rad/s]")
+    parser.add_argument('--init_checkpoint', type=Path, help='Initialize model weights using an identical architecture/normalization')
+    parser.add_argument('--gripper_loss_weight', type=float, default=1.)
+    parser.add_argument('--closed_gripper_loss_weight', type=float, default=1.)
+    parser.add_argument('--closed_gripper_threshold', type=float, default=.01,
+                        help='Training-label angle [rad] defining a closed gripper for loss weighting')
+    parser.add_argument('--image_augmentation', action='store_true')
+    parser.add_argument('--image_dropout', type=float, default=0.)
+    parser.add_argument('--save_every', type=int, default=1)
     args = parser.parse_args()
     if min(args.epochs, args.batch_size, args.history, args.image_size) <= 0 or args.learning_rate <= 0:
         parser.error("Training counts, image size and learning rate must be positive")
@@ -64,6 +73,12 @@ def main():
     if any(not math.isfinite(value) or value < 0
            for value in (args.joint_noise_std, args.velocity_noise_std)):
         parser.error("Observation noise standard deviations must be finite and nonnegative")
+    if (any(not math.isfinite(v) or v < 1 for v in (args.gripper_loss_weight, args.closed_gripper_loss_weight))
+            or not math.isfinite(args.closed_gripper_threshold) or args.closed_gripper_threshold < 0
+            or not 0 <= args.image_dropout <= 1 or args.save_every < 1):
+        parser.error('Invalid loss weights, closure threshold, image dropout, or save interval')
+    if args.policy != 'chunk' and args.closed_gripper_loss_weight != 1.:
+        parser.error('Closed gripper loss weighting currently requires absolute chunk targets')
     torch.manual_seed(args.seed)
     np.random.seed(args.seed)
     random.seed(args.seed)
@@ -89,7 +104,9 @@ def main():
         with h5py.File(path, "r") as file:
             starts.append(file[f"data/{name}/obs/joint_pos"][0, train.joint_ids])
     closest_start = float(np.min(np.max(np.abs(np.asarray(starts) - np.asarray(PEN_HOME)), axis=1)))
-    if closest_start > 0.25:
+    if metadata.get('observation_domain') == 'real':
+        print('[BC] REAL camera demonstrations; success labels are human reports, not simulated lift metrics.', flush=True)
+    elif closest_start > 0.25:
         print(f"[BC] WARNING: nearest demonstration start differs from policy home by "
               f"{closest_start:.3f} rad (largest joint difference). Record the approach from "
               "the reset pose; a policy trained only near the grasp may fail from home.", flush=True)
@@ -100,6 +117,19 @@ def main():
     validation_loader = DataLoader(validation, batch_size=args.batch_size) if validation is not None else None
     model = (ChunkVisionPolicy(args.history, args.chunk_size, args.time_conditioned) if args.policy == "chunk"
              else VisionPolicy(args.history)).to(args.device)
+    if args.init_checkpoint:
+        initial = torch.load(args.init_checkpoint, map_location=args.device, weights_only=True)
+        fields = dict(history=args.history, image_size=args.image_size, time_conditioned=args.time_conditioned,
+                      episode_start_only=args.episode_start_only, chunk_size=args.chunk_size if args.policy == 'chunk' else 1)
+        expected_schema = 'omx-vision-chunk-bc-v1' if args.policy == 'chunk' else 'omx-vision-bc-v1'
+        if initial['schema'] != expected_schema or any(initial.get(k, False) != v for k, v in fields.items()):
+            raise ValueError('Initialization checkpoint architecture differs')
+        if initial['test_only'] and not args.allow_test_data:
+            raise ValueError('Cannot initialize a demonstrated policy from a test-only checkpoint')
+        for key in train.normalization:
+            if not np.allclose(initial['normalization'][key], train.normalization[key], atol=1e-6):
+                raise ValueError('Initialization requires matching dataset normalization')
+        model.load_state_dict(initial['model'])
     optimizer = torch.optim.AdamW(model.parameters(), lr=args.learning_rate, weight_decay=1e-4)
     args.output.mkdir(parents=True, exist_ok=False)
     configuration = {key: str(value) if isinstance(value, Path) else value for key, value in vars(args).items()}
@@ -112,16 +142,21 @@ def main():
     if args.allow_test_data:
         print("[BC] TEST DATA ENABLED: this checkpoint is not a demonstrated pen-lifting policy.", flush=True)
     best = float("inf")
+    def objective(prediction, labels):
+        return action_loss(prediction, labels, train.normalization, args.gripper_loss_weight,
+                           args.closed_gripper_loss_weight, args.closed_gripper_threshold)
     for epoch in range(args.epochs):
         model.train()
         total, count = 0.0, 0
         for images, proprio, labels in train_loader:
             images, proprio, labels = (value.to(args.device) for value in (images, proprio, labels))
+            if args.image_augmentation or args.image_dropout:
+                images = augment_images(images, args.image_dropout)
             proprio, labels = augment_proprioception(proprio, labels, train.normalization,
                                                     train.joint_ids, args.joint_noise_std,
                                                     args.velocity_noise_std, absolute_targets=args.policy == "chunk")
             optimizer.zero_grad(set_to_none=True)
-            loss = torch.nn.functional.smooth_l1_loss(model(images, proprio), labels)
+            loss = objective(model(images, proprio), labels)
             loss.backward()
             torch.nn.utils.clip_grad_norm_(model.parameters(), 1.0)
             optimizer.step()
@@ -130,6 +165,7 @@ def main():
         train_loss = total / count
         validation_loss = None
         validation_full_loss = None
+        closure = dict(closed_count=0, closed_abs_error_sum=0., closed_underclosure_sum=0.)
         if validation_loader is not None:
             model.eval()
             total, full_total, count = 0.0, 0.0, 0
@@ -137,13 +173,22 @@ def main():
                 for images, proprio, labels in validation_loader:
                     prediction = model(images.to(args.device), proprio.to(args.device))
                     labels = labels.to(args.device)
+                    if args.policy == 'chunk':
+                        measured = gripper_metrics(prediction, labels, train.normalization, args.closed_gripper_threshold)
+                        for key in closure:
+                            closure[key] += measured[key]
                     full_total += float(torch.nn.functional.smooth_l1_loss(prediction, labels)) * len(labels)
                     if args.policy == "chunk":
                         prediction, labels = prediction[:, :args.execute_steps], labels[:, :args.execute_steps]
-                    total += float(torch.nn.functional.smooth_l1_loss(prediction, labels)) * len(labels)
+                    total += float(objective(prediction, labels)) * len(labels)
                     count += len(labels)
             validation_loss = total / count
             validation_full_loss = full_total / count
+        closure_metrics = dict(
+            validation_closed_gripper_mae_rad=(closure['closed_abs_error_sum'] / closure['closed_count']
+                                             if closure['closed_count'] else None),
+            validation_underclosure_rad=(closure['closed_underclosure_sum'] / closure['closed_count']
+                                         if closure['closed_count'] else None))
         score = train_loss if validation_loss is None else validation_loss
         checkpoint = {
             "schema": "omx-vision-chunk-bc-v1" if args.policy == "chunk" else "omx-vision-bc-v1",
@@ -161,15 +206,21 @@ def main():
             "train_loss": train_loss, "validation_loss": validation_loss,
             "validation_full_loss": validation_full_loss,
             "validation_scope": "executed_prefix" if args.policy == "chunk" else "full_output",
+            'training_objective': dict(gripper_weight=args.gripper_loss_weight,
+                                       closed_weight=args.closed_gripper_loss_weight,
+                                       closed_label_threshold_rad=args.closed_gripper_threshold),
+            'image_augmentation': dict(photometric=args.image_augmentation, dropout=args.image_dropout),
+            **closure_metrics,
         }
-        torch.save(checkpoint, args.output / "last.pt")
+        if (epoch + 1) % args.save_every == 0 or epoch + 1 == args.epochs:
+            torch.save(checkpoint, args.output / "last.pt")
         if score < best:
             best = score
             torch.save(checkpoint, args.output / "best.pt")
         with (args.output / "metrics.jsonl").open("a") as file:
             file.write(json.dumps({"epoch": epoch + 1, "train_loss": train_loss,
                                    "validation_loss": validation_loss,
-                                   "validation_full_loss": validation_full_loss}) + "\n")
+                                   "validation_full_loss": validation_full_loss, **closure_metrics}) + "\n")
         print(f"[BC] Epoch {epoch + 1}: train={train_loss:.6f}, validation={validation_loss}", flush=True)
     print(f"[BC] Saved: {args.output / 'best.pt'}", flush=True)
 

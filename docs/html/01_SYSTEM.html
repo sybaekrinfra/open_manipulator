@@ -1,0 +1,67 @@
+<!doctype html>
+<html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>1. OMX-AI 시스템 구성 · OMX-AI 실행 매뉴얼</title><link rel="stylesheet" href="style.css"></head>
+<body><a class="skip" href="#content">본문으로 이동</a><aside><a class="brand" href="index.html">OMX-AI <span>실행 매뉴얼</span></a>
+<p class="edition">준비 → 실행 → 화면 확인 → 결과 읽기</p><label for="search">문서 검색</label><input id="search" type="search" placeholder="데이터, VLA, 시작 자세…"><div id="results" aria-live="polite"></div>
+<nav aria-label="장별 목차"><a class="" href="index.html">OMX-AI 실행 매뉴얼</a><a class="active" href="01_SYSTEM.html">1. OMX-AI 시스템 구성</a><a class="" href="02_SIMULATION.html">2. 시뮬레이션에서 배우는 데이터 수집과 모방학습</a><a class="" href="03_REAL_DATA.html">3. 실물 시연 데이터의 품질</a><a class="" href="04_RESULTS.html">4. 확인한 결과와 실패에서 배운 점</a><a class="" href="05_LEROBOT_VLA_ISAAC.html">5. LeRobot·VLA·Isaac 실습 시작하기</a><a class="" href="06_LESSON_PLAN.html">6. 실행 전 준비와 문제 해결</a><a class="" href="07_VLA_PRACTICE.html">7. 데이터 변환부터 Isaac 실행까지 따라 하기</a><a class="" href="08_MONAMI_CASE.html">8. Monami Pen Lift 실행과 화면 확인</a><a class="" href="09_REAL_WORKFLOW.html">9. 데이터 수집 → VLA 모방학습 → 가상 평가·데이터 증강 → 실물 시연</a></nav><a class="book" href="book.html">전체 매뉴얼 · 인쇄용</a></aside>
+<main id="content"><header><span>ROBOT LEARNING / OMX</span><button id="print" type="button">인쇄 / PDF</button></header>
+<article><h1>1. OMX-AI 시스템 구성</h1>
+<p>실습은 Leader 조작, Follower 제어, 영상 수집, 정책 추론, 시뮬레이션으로 나뉩니다. 이 경계를 알아야 카메라 연결 실패와 모델 실패를 구별할 수 있습니다.</p>
+<table>
+<thead>
+<tr>
+<th>구성</th>
+<th>역할</th>
+<th>현재 설정</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>OMX Leader</td>
+<td>사람이 시연하는 입력 장치</td>
+<td>USB 직렬 연결</td>
+</tr>
+<tr>
+<td>OMX Follower</td>
+<td>실제 물체를 잡는 로봇</td>
+<td>ROS 제어기 사용</td>
+</tr>
+<tr>
+<td>ROS 2</td>
+<td>관측·명령 전달</td>
+<td>Jazzy, Cyclone DDS, 도메인 39</td>
+</tr>
+<tr>
+<td>손목 카메라</td>
+<td>실제 관측 영상</td>
+<td><code>/dev/video0</code>, ROS <code>/wrist_camera/image_raw</code></td>
+</tr>
+<tr>
+<td>Isaac Sim / Isaac Lab</td>
+<td>가상 물리와 장면, 학습 환경</td>
+<td>설치된 <code>~/isaacsim</code>, <code>~/IsaacLab</code></td>
+</tr>
+<tr>
+<td>LeRobot</td>
+<td>데이터셋·정책·학습 도구</td>
+<td>새 전환 경로에서 버전 고정</td>
+</tr>
+<tr>
+<td>LeIsaac</td>
+<td>Isaac Lab과 LeRobot을 연결하는 프로젝트</td>
+<td>OMX 기본 지원으로 간주하지 않음</td>
+</tr>
+</tbody>
+</table>
+<p>현재 관절 명령은 <code>joint1</code>부터 <code>joint5</code>, <code>gripper_joint_1</code> 순서의 6개 절대 목표각이며 단위는 rad입니다. <code>gripper_joint_2</code>는 mimic 관절로, 독립 명령을 예측하지 않습니다. 실제 명령 토픽은 <code>/leader/joint_trajectory</code>, 관측은 <code>/joint_states</code>입니다.</p>
+<h2>설치와 기동</h2>
+<p>Docker 기동·진입, ROS 설정, 직렬 장치 지정은 <a href="../../LAUNCH.md">LAUNCH.md</a>를 사용합니다. <code>/dev/ttyACM0</code> 같은 번호는 재연결 때 바뀔 수 있으므로 <code>/dev/serial/by-id/</code>로 Leader와 Follower를 구분합니다. 이 책에서 다른 장치의 직렬 번호를 독자에게 그대로 복사하도록 안내하지 않습니다.</p>
+<pre><code class="language-bash">cd ~/open_manipulator
+./docker/container.sh start
+./docker/container.sh enter
+</code></pre>
+<p>현재 환경은 uv나 가상환경을 사용하지 않습니다. ROS 입출력은 시스템 ROS Python, 학습·Isaac 실행은 Isaac Sim 내장 Python을 사용합니다. 새 모델 의존성을 설치할 때 기존 Isaac의 torch·numpy를 함께 교체하지 않습니다.</p>
+<p>2026-12-03 로컬 확인값은 Isaac Sim <code>6.0.1-rc.7</code>, Isaac Lab <code>6.1.11</code>, RTX 6000 Ada 약 48GiB입니다. 이것은 LeIsaac 공식 호환 조합을 검증했다는 뜻이 아닙니다. 교육 재현 환경은 실제 사용한 패키지·모델 revision을 함께 기록해야 합니다.</p>
+<p>실물 관측을 Isaac에서 볼 때는 <code>./isaaclab/run.sh deploy-view --kit --camera /dev/video0</code>을 사용합니다. 이 화면은 실측 관절을 표시하는 뷰어입니다. 같은 화면에서 보인다는 이유로 가상 물리나 정책 성공률까지 검증된 것은 아닙니다.</p>
+</article><div class="pager"><a href="index.html">이전 · OMX-AI 실행 매뉴얼</a><a href="02_SIMULATION.html">다음 · 2. 시뮬레이션에서 배우는 데이터 수집과 모방학습</a></div><footer>각 단계의 명령을 순서대로 실행하고 화면·출력·완료 조건을 확인하세요.</footer></main>
+<script src="search-data.js"></script><script src="reader.js"></script></body></html>

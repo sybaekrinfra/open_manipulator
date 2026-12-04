@@ -1,0 +1,12 @@
+<!doctype html><html lang="ko"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>VLA 실행 결과</title><style>body{max-width:960px;margin:40px auto;padding:0 22px;font:16px/1.8 sans-serif;color:#17313d}table{border-collapse:collapse;width:100%}td,th{border:1px solid #ccdadd;padding:10px;text-align:left}pre{padding:18px;background:#f1f5f5;white-space:pre-wrap}a{color:#096b68}</style>
+<h1>VLA 실행 결과</h1><p>실행 이름: manual_verified_20261203</p><p>전체 연결 완료: <strong>True</strong></p>
+<p>이 실습은 2-step 연결 시험입니다. 전체 연결 완료와 펜 리프트 성공은 별도입니다. 실물 로봇 명령은 발행하지 않습니다.</p>
+<table><tr><th>단계</th><th>상태</th><th>실행 시간</th><th>원본 로그</th></tr><tr><td>setup</td><td>complete</td><td>3.7s</td><td><a href="01_setup.log">로그</a></td></tr><tr><td>convert</td><td>complete</td><td>24.1s</td><td><a href="02_convert.log">로그</a></td></tr><tr><td>base_infer</td><td>complete</td><td>15.8s</td><td><a href="03_base_infer.log">로그</a></td></tr><tr><td>train</td><td>complete</td><td>16.0s</td><td><a href="04_train.log">로그</a></td></tr><tr><td>reload</td><td>complete</td><td>14.1s</td><td><a href="05_reload.log">로그</a></td></tr><tr><td>sim</td><td>complete</td><td>41.4s</td><td><a href="06_sim.log">로그</a></td></tr></table>
+<h2>Isaac에서 측정한 결과</h2><pre>{
+  &quot;steps&quot;: 60,
+  &quot;replans&quot;: 12,
+  &quot;simulated_lift_success&quot;: false,
+  &quot;robot_commands_sent&quot;: false
+}</pre><ul><li><a href="base.json">사전학습 추론</a></li><li><a href="reloaded.json">학습 후 추론</a></li><li><a href="sim.json">Isaac 결과</a></li><li><a href="summary.json">전체 실행 기록 JSON</a></li></ul>
+<p>한 단계가 실패했다면 해당 로그의 마지막 오류를 확인합니다. 같은 결과 폴더는 덮어쓰지 않습니다.</p></html>

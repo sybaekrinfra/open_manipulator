@@ -1,0 +1,73 @@
+{
+  "schema": "omx-doc-capture-v1",
+  "source": "vla",
+  "checkpoint": "vla/checkpoints/smolvla_pipeline_v3_20261203/best",
+  "steps": 30,
+  "simulated_lift_success": false,
+  "captures": [
+    {
+      "image": "01_overview.png",
+      "wrist_image": "01_overview_wrist.png",
+      "tick": 0,
+      "clearance_m": -0.00020397950720507652,
+      "finger_forces_n": [
+        0.0,
+        0.0
+      ],
+      "viewport_eye": [
+        0.64,
+        -0.64,
+        0.46
+      ],
+      "viewport_target": [
+        0.14,
+        0.0,
+        0.12
+      ]
+    },
+    {
+      "image": "02_pen_start.png",
+      "wrist_image": "02_pen_start_wrist.png",
+      "tick": 0,
+      "clearance_m": -0.00020397950720507652,
+      "finger_forces_n": [
+        0.0,
+        0.0
+      ],
+      "viewport_eye": [
+        0.45,
+        -0.32,
+        0.24
+      ],
+      "viewport_target": [
+        0.23,
+        0.0,
+        0.045
+      ]
+    },
+    {
+      "image": "04_result.png",
+      "wrist_image": "04_result_wrist.png",
+      "tick": 30,
+      "clearance_m": -0.002000019419938326,
+      "finger_forces_n": [
+        0.0,
+        0.0
+      ],
+      "viewport_eye": [
+        0.45,
+        -0.32,
+        0.24
+      ],
+      "viewport_target": [
+        0.23,
+        0.0,
+        0.045
+      ]
+    }
+  ],
+  "capture_method": "Isaac Kit viewport PNG + native wrist RGB; no image synthesis or retouching",
+  "robot_commands_sent": false,
+  "replans": 6,
+  "seed": 2000
+}

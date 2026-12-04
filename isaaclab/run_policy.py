@@ -66,6 +66,8 @@ def main():
     if checkpoint["test_only"] and not args.allow_test_checkpoint:
         raise ValueError("Test-only checkpoint: pass --allow_test_checkpoint only for a pipeline check")
     metadata = checkpoint["scene_metadata"]
+    if metadata.get('observation_domain') == 'real':
+        raise ValueError('Real-camera checkpoints require real observation/deploy evaluation; simulation assets are not specified')
     seed, pen_override = args.seed, args.pen_usd
     restore_task_options(args, metadata)
     args.seed = seed

@@ -87,4 +87,4 @@
         - 0.0
         - 0.0
         - 0.0
-        - 0.0
+        - -0.08  # gripper: squeeze past 0 rad to hold the pen

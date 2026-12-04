@@ -1,0 +1,8 @@
+{
+  "source": "isaaclab/datasets/real_pen_001.hdf5",
+  "episode": "demo_3",
+  "frame": 0,
+  "observation_domain": "real",
+  "method": "export stored RGB without retouching",
+  "robot_commands_sent": false
+}

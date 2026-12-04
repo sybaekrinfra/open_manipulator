@@ -249,30 +249,31 @@ cd ~/open_manipulator
 위의 ROS 중계를 실행한 상태에서, 새 호스트 터미널에서 시작합니다.
 
 ```bash
-./isaaclab/run.sh record --task pen_lift --auto_save_success --viz kit \
-  --dataset isaaclab/datasets/pen_001.hdf5
+./isaaclab/run.sh record --task pen_lift --input_source udp \
+  --gripper_profile precision --contact_profile robust \
+  --control_hz 30 --physics_hz 480 \
+  --position_jitter 0.004 --yaw_jitter 0.04 --seed 43 \
+  --auto_save_success --viz kit \
+  --dataset isaaclab/datasets/pen_teleop_001.hdf5
 ```
 
 수집 터미널의 `r` + Enter로 녹화합니다. 펜 전체가 3 cm 이상 떠 있고 양쪽 손가락
-접촉이 0.5초 유지되면 성공 시연으로 자동 저장합니다. `reset` 후 다음 시연을 수집합니다.
-손목 RGB는 자동 저장되며, 검증용 에피소드 분리를 위해 성공 시연을 최소 2개 수집합니다.
+접촉이 0.5초 유지되면 성공 시연으로 자동 저장합니다. Leader를 시작 자세로 맞춘 뒤
+`reset` 후 다음 시연을 수집합니다. 손목 RGB는 자동 저장됩니다.
+우선 일관된 성공 시연 10개를 목표로 수집하고 `q`로 녹화를 종료합니다.
 
 ```bash
 # 시연 리플레이
-./isaaclab/run.sh replay --dataset isaaclab/datasets/pen_001.hdf5 --viz kit
-
-# 성공 시연의 손목 영상과 관절 상태로 모방학습
-./isaaclab/run.sh train --dataset isaaclab/datasets/pen_001.hdf5 \
-  --epochs 50 --output isaaclab/checkpoints/pen_bc_001
-
-# Isaac Sim 안에서 카메라 기반 정책 실행 및 리프트 성공률 평가
-./isaaclab/run.sh policy --checkpoint isaaclab/checkpoints/pen_bc_001/best.pt \
-  --episodes 10 --viz kit
+./isaaclab/run.sh replay --dataset isaaclab/datasets/pen_teleop_001.hdf5 --viz kit
 ```
 
 이 정책은 Isaac Sim용이며 실물 로봇에는 명령을 발행하지 않습니다.
-학습에는 실제 성공 시연이 필요합니다. 자세한 절차와 판정 기준은
-[펜 리프트 가이드](isaaclab/PEN_LIFT.md)에 정리되어 있습니다.
+학습에는 실제 성공 시연이 필요합니다. 기존 실험에서 성공한 전체 동작 예측 방식을 사용하며,
+사람 시연의 길이에 맞춰 학습 구간을 계산합니다. 학습 명령과 검증 시연·새 초기화 평가는
+[PEN_LIFT_IL.md](isaaclab/PEN_LIFT_IL.md)에 정리되어 있습니다.
+
+BC 모델에서 PPO 보정 학습을 이어가고 흔들림·마찰 변화 조건을 평가하는 절차는
+[PEN_LIFT_RL.md](isaaclab/PEN_LIFT_RL.md)를 참고하세요.
 
 ## Camera Node
 

@@ -1,0 +1,22 @@
+{
+  "schema": "omx-vla-sim-v1",
+  "steps": 60,
+  "physics_hz": 480,
+  "control_hz": 30,
+  "replans": 12,
+  "replan_steps": 5,
+  "mean_inference_seconds": 0.1410522047469082,
+  "bounded_action_steps": 60,
+  "task": "pen_lift",
+  "simulated_lift_success": false,
+  "maximum_pen_clearance_m": -2.456024361663367e-08,
+  "pretrained_only": false,
+  "test_only": true,
+  "training_observation_domain": "real",
+  "evaluation_observation_domain": "simulation",
+  "domain_shift": true,
+  "robot_commands_sent": false,
+  "physical_success_verified": false,
+  "usd": "/home/sybae/open_manipulator/open_manipulator_description/urdf/omx_f/omx_f/omx_f.usda",
+  "checkpoint": "/home/sybae/open_manipulator/vla/lessons/manual_verified_20261203/checkpoint/best"
+}

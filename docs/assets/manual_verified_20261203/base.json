@@ -1,0 +1,31 @@
+{
+  "schema": "omx-vla-probe-v1",
+  "base_model": "lerobot/smolvla_base",
+  "base_revision": "5e8d12a6e2975b0e5e5fce7c8caf47c371d257b6",
+  "backbone_revision": "4cde9d208e19519c36917aa170fffc7e381aa0ad",
+  "checkpoint": null,
+  "observation_domain": "real",
+  "split": "validation",
+  "frame": 0,
+  "action_shape": [
+    50,
+    6
+  ],
+  "inference_seconds": 0.26079958499758504,
+  "finite": true,
+  "first_target_rad": [
+    -0.1309395730495453,
+    -0.4611557424068451,
+    0.11870045959949493,
+    1.3477822542190552,
+    0.14486633241176605,
+    0.6875932216644287
+  ],
+  "max_first_jump_rad": 0.10774850845336914,
+  "action_units": "dataset radian normalization; hardware calibration unverified",
+  "robot_commands_sent": false,
+  "physical_success_verified": false,
+  "test_only": true,
+  "pretrained_only": true,
+  "purpose": "model/data connection test, not a grasp evaluation"
+}

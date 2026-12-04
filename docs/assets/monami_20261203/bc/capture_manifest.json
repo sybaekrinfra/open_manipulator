@@ -1,0 +1,93 @@
+{
+  "schema": "omx-doc-capture-v1",
+  "source": "bc",
+  "checkpoint": "isaaclab/checkpoints/IL_Gripper_20261202_refined/best.pt",
+  "steps": 221,
+  "simulated_lift_success": true,
+  "captures": [
+    {
+      "image": "01_overview.png",
+      "wrist_image": "01_overview_wrist.png",
+      "tick": 0,
+      "clearance_m": -8.053903729887679e-05,
+      "finger_forces_n": [
+        0.0,
+        0.0
+      ],
+      "viewport_eye": [
+        0.64,
+        -0.64,
+        0.46
+      ],
+      "viewport_target": [
+        0.14,
+        0.0,
+        0.12
+      ]
+    },
+    {
+      "image": "02_pen_start.png",
+      "wrist_image": "02_pen_start_wrist.png",
+      "tick": 0,
+      "clearance_m": -8.053903729887679e-05,
+      "finger_forces_n": [
+        0.0,
+        0.0
+      ],
+      "viewport_eye": [
+        0.45,
+        -0.32,
+        0.24
+      ],
+      "viewport_target": [
+        0.23,
+        0.0,
+        0.045
+      ]
+    },
+    {
+      "image": "03_contact.png",
+      "wrist_image": "03_contact_wrist.png",
+      "tick": 171,
+      "clearance_m": -0.002000282984226942,
+      "finger_forces_n": [
+        0.36309614777565,
+        0.29557475447654724
+      ],
+      "viewport_eye": [
+        0.45,
+        -0.32,
+        0.24
+      ],
+      "viewport_target": [
+        0.23,
+        0.0,
+        0.045
+      ]
+    },
+    {
+      "image": "04_result.png",
+      "wrist_image": "04_result_wrist.png",
+      "tick": 221,
+      "clearance_m": 0.06297850608825684,
+      "finger_forces_n": [
+        0.650179922580719,
+        0.6480730772018433
+      ],
+      "viewport_eye": [
+        0.45,
+        -0.32,
+        0.24
+      ],
+      "viewport_target": [
+        0.23,
+        0.0,
+        0.045
+      ]
+    }
+  ],
+  "capture_method": "Isaac Kit viewport PNG + native wrist RGB; no image synthesis or retouching",
+  "robot_commands_sent": false,
+  "replans": 0,
+  "seed": 43
+}

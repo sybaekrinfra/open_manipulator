@@ -1,8 +1,16 @@
 # OMX Isaac Lab 시연 수집 및 리플레이
 
-**Monami 153 펜 리프트 수집·리플레이·영상 학습·정책 평가는
-[펜 리프트 가이드](PEN_LIFT.md)를 참고하세요.** 아래는 기본 큐브 장면의 사용법입니다.
-최신 전체 동작 예측 모델의 실행·재학습 명령은 [PEN_LIFT_2.md 14번](PEN_LIFT_2.md#14-초기-영상에서-전체-동작-예측)에 있습니다.
+**Monami 153 펜 리프트의 실제 Leader TeleOp 수집·리플레이·모방학습·정책 평가는
+[PEN_LIFT_IL.md](PEN_LIFT_IL.md)를 참고하세요.** 기존 학습 결과와 전체 동작 예측 모델의 학습 명령도 포함합니다. 아래는 기본 큐브 장면의 사용법입니다.
+
+BC 결과에 실행 중 관절 보정을 더하는 PPO 학습·평가와 흔들림·미끄러짐 조건 시험은 [PEN_LIFT_RL.md](PEN_LIFT_RL.md)를 참고하세요.
+
+룰 기반 가상 시연으로 다시 학습하는 절차는 [IL_Virtual.md](IL_Virtual.md), 손목 USB 카메라와 실제 Follower를 연결하는 캡처·추론·실행 절차는 [PEN_LIFT_Deploy.md](PEN_LIFT_Deploy.md)에 있습니다.
+배포 시 `./isaaclab/run.sh deploy ... --align_start --execute`를 사용하면 학습 시작 자세 정렬 → 안정화 → 새 손목 영상 캡처 → 추론 → 정책 실행을 순서대로 수행합니다. `--execute`를 빼면 정렬 미리보기만 수행합니다.
+`--viz kit`은 실측 관절과 실제 USB 영상을 Isaac 4분할로, `--viz rviz`는 RViz로, `--viz both`는 두 화면으로 표시합니다. 배포가 끝나거나 중단되면 해당 배포의 화면과 카메라도 자동 종료됩니다. 성공 후 화면을 유지하려면 `--keep_viewer`를 추가하세요. 화면만 켜려면 `./isaaclab/run.sh deploy-view --kit`을 사용합니다. 카메라는 ROS 영상 토픽을 통해 추론과 공유합니다.
+실물 경로는 기본 `--timing smooth_start`로 첫 목표까지의 이동을 분리해 전체 동작이 불필요하게 느려지는 것을 줄입니다. 속도 비교와 `--speed`·`--gripper_speed` 설정은 배포 가이드의 속도 개선 절을 참고하세요.
+
+실물 시연과 SmolVLA로 전환하는 설계·준비 상태는 [PEN_LIFT_VLA.md](PEN_LIFT_VLA.md)에 정리했습니다. VLA 설치·학습·실물 집기 검증을 완료한 상태는 아닙니다.
 
 이 컴퓨터의 `~/isaacsim` (6.0.1) 내장 Python과 `~/IsaacLab` (3.0)을 사용합니다.
 uv, conda, 별도 가상환경이나 추가 패키지 설치는 필요하지 않습니다.
@@ -69,7 +77,7 @@ Stage, Layer, Render Settings, Property, Content Browser, Console 등은 숨깁�
 배치는 왼쪽 위 Top / 오른쪽 위 Front / 왼쪽 아래 Overview / 오른쪽 아래 Robot Camera입니다.
 화면 표시는 각 `640×480`이며 데이터셋 카메라 해상도에는 영향을 주지 않습니다.
 기본 편집 화면으로 실행하려면 `--layout default`를 추가합니다.
-자세한 설명은 [PEN_LIFT.md](PEN_LIFT.md)의 시연 수집 항목을 참고하세요.
+자세한 설명은 [PEN_LIFT_IL.md](PEN_LIFT_IL.md)의 시연 수집 항목을 참고하세요.
 
 녹화 제어는 **record를 실행한 터미널에 아래 문자를 입력하고 Enter**를 누릅니다.
 Isaac Sim 뷰포트의 단축키가 아닙니다.
@@ -201,4 +209,8 @@ HDF5는 프레임 단위로 디스크에 기록하고 완료한 에피소드마�
 펜 정책 평가에는 `--reset_mode demo --demo_dataset <수집 파일> --demo_episode demo_0`으로
 시연과 같은 시작 자세·펜 위치를 사용하는 옵션이 있습니다. 고정 조건에서 성공을 확인한 뒤
 `--randomize_demo_pen`으로 위치를 바꾸고, 접근 시연을 학습한 뒤 `--reset_mode home`으로
-평가하세요. 명령과 실제 비교 결과는 [PEN_LIFT.md](PEN_LIFT.md)의 5번 항목에 있습니다.
+평가하세요. 기존 학습 결과와 새 TeleOp 데이터의 학습·평가 절차는 [PEN_LIFT_IL.md](PEN_LIFT_IL.md)에 있습니다.
+
+그리퍼를 규칙 보정 없이 더 닫도록 재학습한 결과와 실행 명령은 [IL_Gripper_RESULTS_20261202.md](IL_Gripper_RESULTS_20261202.md)에 있습니다. 실물 리프트 성공은 아직 검증하지 않았습니다.
+
+실물 손목 영상·관절·TeleOp 명령을 수집하고 교육 때 학습까지 연결하려면 [PEN_LIFT_Real.md](PEN_LIFT_Real.md)를 사용합니다. `record-real`은 실물 기록, `record`는 가상 로봇 기록입니다.

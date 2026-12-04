@@ -1,6 +1,8 @@
 datasets/
 checkpoints/
 reports/
+deployments/
 *.hdf5
 *.h5
 __pycache__/
+.deps/
