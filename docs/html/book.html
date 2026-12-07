@@ -174,9 +174,25 @@
 </tr>
 </tbody>
 </table>
+<p><img src="../assets/omx_ai_20261207/OMX-01.jpg" alt="조립이 끝난 OMX-AI 한 세트" /></p>
+<p><em>조립이 끝난 OMX-AI 한 세트. 앞쪽이 Leader, 뒤쪽이 손목 카메라를 단 Follower입니다.</em></p>
 <p>현재 관절 명령은 <code>joint1</code>부터 <code>joint5</code>, <code>gripper_joint_1</code> 순서의 6개 절대 목표각이며 단위는 rad입니다. <code>gripper_joint_2</code>는 mimic 관절로, 독립 명령을 예측하지 않습니다. 실제 명령 토픽은 <code>/leader/joint_trajectory</code>, 관측은 <code>/joint_states</code>입니다.</p>
 <h2>설치와 기동</h2>
 <p>Docker 기동·진입, ROS 설정, 직렬 장치 지정은 <a href="../../LAUNCH.md">LAUNCH.md</a>를 사용합니다. <code>/dev/ttyACM0</code> 같은 번호는 재연결 때 바뀔 수 있으므로 <code>/dev/serial/by-id/</code>로 Leader와 Follower를 구분합니다. 이 책에서 다른 장치의 직렬 번호를 독자에게 그대로 복사하도록 안내하지 않습니다.</p>
+<pre><code class="language-bash">cd ~
+git clone https://github.com/sybaekrinfra/open_manipulator.git
+cd ~/open_manipulator
+git rev-parse HEAD
+</code></pre>
+<p><img src="../assets/omx_ai_20261207/OMX-02-clone.jpg" alt="Clone 결과" /></p>
+<p><img src="../assets/omx_ai_20261207/OMX-02-Tree-crop.jpg" alt="저장소 폴더 구조" /></p>
+<p><em>Clone 결과와 저장소 폴더 구조. 사진은 <code>~/Desktop</code>에서 실행한 화면이며, 이 문서의 명령은 <code>~/open_manipulator</code>를 기준으로 합니다.</em></p>
+<p>Leader USB만 연결한 상태와 Follower USB만 연결한 상태에서 각각 <code>ls -al /dev/serial/by-id/</code>를 실행해 두 장치를 구분합니다.</p>
+<p><img src="../assets/omx_ai_20261207/OMX-03.jpg" alt="Leader만 연결했을 때의 serial ID" /></p>
+<p><img src="../assets/omx_ai_20261207/OMX-04.jpg" alt="Leader에 이어 Follower만 연결했을 때의 ID" /></p>
+<p><em>첫 줄이 Leader, 둘째 줄이 Follower의 ID입니다. 장비마다 ID가 다릅니다.</em></p>
+<p><img src="../assets/omx_ai_20261207/OMX-05.jpg" alt="Follower launch 파일의 port_name 기본값" /></p>
+<p><em><code>omx_f_follower_ai.launch.py</code>의 <code>port_name</code> 기본값에 이 장비의 Follower ID를 넣은 예. 파일을 고치지 않고 <code>port_name:=</code> 인자로 넘겨도 됩니다.</em></p>
 <pre><code class="language-bash">cd ~/open_manipulator
 docker compose -f docker/docker-compose.yml up -d --pull never
 ./docker/container.sh enter
@@ -184,6 +200,21 @@ docker compose -f docker/docker-compose.yml up -d --pull never
 <p><code>./docker/container.sh start</code>는 배포 이미지를 내려받으므로 로컬 설정(도메인 39, Cyclone DDS)이 빠질 수 있습니다. 로컬 이미지를 처음 만들 때는 <a href="../../LAUNCH.md">LAUNCH.md</a>의 <code>docker compose ... build</code>를 먼저 실행합니다. 노트북마다 도메인 번호를 다르게 할 때는 호스트 <code>~/.bashrc</code>와 <code>docker/docker-compose.yml</code>의 <code>ROS_DOMAIN_ID</code>를 같은 값으로 바꾸고, 호스트와 컨테이너에서 <code>printenv ROS_DOMAIN_ID</code>가 같은지 확인합니다.</p>
 <p>현재 환경은 uv나 가상환경을 사용하지 않습니다. ROS 입출력은 시스템 ROS Python, 학습·Isaac 실행은 Isaac Sim 내장 Python을 사용합니다. 새 모델 의존성을 설치할 때 기존 Isaac의 torch·numpy를 함께 교체하지 않습니다.</p>
 <p>2026-12-03 로컬 확인값은 Isaac Sim <code>6.0.1-rc.7</code>, Isaac Lab <code>6.1.11</code>, RTX 6000 Ada 약 48GiB입니다. 이것은 LeIsaac 공식 호환 조합을 검증했다는 뜻이 아닙니다. 교육 재현 환경은 실제 사용한 패키지·모델 revision을 함께 기록해야 합니다.</p>
+<h2>원격조작과 모나미 펜 들기</h2>
+<p>컨테이너 터미널 두 개에서 Follower와 Leader를 따로 실행합니다. 재생 단계에서 Leader만 종료하기 쉽습니다.</p>
+<pre><code class="language-bash"># 컨테이너 터미널 A: Follower
+ros2 launch open_manipulator_bringup omx_f_follower_ai.launch.py
+# 컨테이너 터미널 B: Leader
+ros2 launch open_manipulator_bringup omx_l_leader_ai.launch.py
+</code></pre>
+<p>펜을 단단히 쥐도록 Leader 그리퍼 오프셋을 <code>-0.08</code>로 설정해 두었습니다(<code>open_manipulator_bringup/config/omx_l_leader_ai/hardware_controller_manager.yaml</code>).</p>
+<p><img src="../assets/omx_ai_20261207/OMX-06.jpg" alt="원격조작" /></p>
+<p><em>앞쪽 Leader를 손으로 움직이면 뒤쪽 Follower가 같은 자세를 따라갑니다.</em></p>
+<p><img src="../assets/omx_ai_20261207/OMX-07.jpg" alt="원격조작으로 펜을 든 Follower" /></p>
+<p><em>원격조작으로 모나미 볼펜을 들어 올린 Follower. VLA 자율 파지가 아니라 사람이 Leader로 조작한 결과입니다. 이 로봇 1대에서 10회 중 10회 성공했습니다.</em></p>
+<h2>카메라</h2>
+<p><img src="../assets/omx_ai_20261207/OMX-08.jpg" alt="카메라 장치 확인" /></p>
+<p><em><code>ls /dev/video*</code> 결과. 이 장비에서는 카메라 하나에 <code>/dev/video0</code>과 <code>/dev/video1</code>이 함께 보입니다.</em></p>
 <p>카메라만 확인할 때는 <code>./isaaclab/run.sh deploy-view --camera /dev/video0</code>(RViz 표시, <code>--no_rviz</code>면 발행만)을, 실물 관측을 Isaac에서 볼 때는 <code>./isaaclab/run.sh deploy-view --kit --camera /dev/video0</code>을 사용합니다. <code>/dev/video0</code>이 항상 손목 카메라는 아니므로 <code>ls -al /dev/video*</code>로 먼저 확인합니다. 이 화면은 실측 관절을 표시하는 뷰어입니다. 같은 화면에서 보인다는 이유로 가상 물리나 정책 성공률까지 검증된 것은 아닙니다.</p>
 </section><section class="book-chapter" id="chapter-2"><h1>2. 시뮬레이션에서 배우는 데이터 수집과 모방학습</h1>
 <p>시뮬레이션의 목적은 로봇의 구조, 관측과 액션의 관계, 에피소드 기록·재생, 정책 평가 과정을 반복해서 실험하는 데 있습니다. 가상 장면에서의 성공을 실제 로봇의 성공으로 옮겨 적지 않습니다.</p>
@@ -203,6 +234,35 @@ docker compose -f docker/docker-compose.yml up -d --pull never
 ./isaaclab/run.sh replay --dataset isaaclab/datasets/pen_class_001.hdf5 --viz kit
 ./isaaclab/run.sh inspect --dataset isaaclab/datasets/pen_class_001.hdf5
 </code></pre>
+<h2>Isaac Sim에 실물 OMX 연결하기</h2>
+<p>Follower 모델을 Isaac Sim에 올리는 방법은 두 가지입니다. URDF(<code>open_manipulator_description/urdf/omx_f/omx_f.urdf</code>)를 File &gt; Import로 변환하거나, 저장소의 USD(<code>open_manipulator_description/urdf/omx_f/omx_f/omx_f.usda</code>)를 엽니다.</p>
+<p><img src="../assets/omx_ai_20261207/OMX-10.jpg" alt="URDF Import 창" /></p>
+<p><em>URDF Import 창. ROS Package List에 <code>open_manipulator_description</code> 패키지와 로컬 폴더를 연결합니다. 변환 결과는 원본을 덮어쓰지 않도록 새 폴더에 저장합니다.</em></p>
+<p><img src="../assets/omx_ai_20261207/OMX-11-crop.jpg" alt="URDF 원본" /></p>
+<p><em>URDF 원본의 링크·관절 정의. 메시는 <code>package://open_manipulator_description/...</code> 경로로 참조하므로 Import할 때 패키지 연결이 필요합니다.</em></p>
+<p><img src="../assets/omx_ai_20261207/OMX-12.jpg" alt="기존 USD의 링크·관절 트리" /></p>
+<p><em>기존 USD <code>urdf/omx_f/omx_f/omx_f.usda</code>를 열고 Robot Inspector로 본 링크·관절 트리.</em></p>
+<p>일반 Isaac Sim 장면에서는 <code>Leader → /leader/joint_trajectory → trajectory_to_isaac.py → /isaac/joint_command → ROS 2 OmniGraph → 가상 Articulation</code> 경로를 씁니다. 실행 명령은 <a href="../../LAUNCH.md">LAUNCH.md</a>의 &quot;Isaac Sim으로 Teleoperation 명령 전달&quot;에 있습니다.</p>
+<p><img src="../assets/omx_ai_20261207/OMX-13-Pub.jpg" alt="관절 상태 발행 OmniGraph" /></p>
+<p><img src="../assets/omx_ai_20261207/OMX-13-Sub.jpg" alt="명령 구독 OmniGraph" /></p>
+<p><em>OMX ROS 2 OmniGraph. 위는 관절 상태 발행(Publish Joint State), 아래는 명령 구독(Subscribe Joint State → Articulation Controller)입니다.</em></p>
+<p><img src="../assets/omx_ai_20261207/OMX-14.jpg" alt="Leader와 가상 OMX" /></p>
+<p><em>Leader를 움직이면 화면의 가상 OMX가 같은 자세를 취합니다. 이 사진은 아래 Isaac Lab 녹화 장면에서 찍었습니다.</em></p>
+<h2>Isaac Lab 기록·재생 화면</h2>
+<p>저장소 실행기(<code>./isaaclab/run.sh</code>)는 Isaac Sim GUI 장면과 별도로 자기 장면을 만듭니다. 원래 USD의 OmniGraph는 불러오지 않으므로 <code>trajectory_to_isaac.py</code> 대신 <code>relay</code>를 씁니다.</p>
+<pre><code class="language-bash">./isaaclab/run.sh relay                                   # 호스트 터미널 C
+./isaaclab/run.sh record --viz kit --rgb \
+  --dataset isaaclab/datasets/omx_class_001.hdf5          # 호스트 터미널 D
+</code></pre>
+<p><img src="../assets/omx_ai_20261207/OMX-14-Isaac.jpg" alt="Isaac Lab 녹화 장면의 4분할 화면" /></p>
+<p><img src="../assets/omx_ai_20261207/OMX-16-2.jpg" alt="relay·record 터미널과 Leader" /></p>
+<p><em>Isaac Lab 녹화 장면의 4분할 화면(Top·Front·Overview·Robot Camera)과, relay·record 터미널을 띄운 채 Leader를 움직이는 모습. 기본 예제는 큐브 장면입니다. <code>--rgb</code>를 주고 실행해도 오른쪽 아래 Robot Camera 칸이 비어 있습니다(2026-12-07, 원인 미확인).</em></p>
+<p><img src="../assets/omx_ai_20261207/OMX-17-Start.jpg" alt="펜 장면으로 실행한 Isaac Lab" /></p>
+<p><em>펜 장면(<code>--task pen_lift</code>)으로 실행한 Isaac Lab과 실행 터미널. 터미널에 관절 stiffness·damping과 펜 접촉 설정이 출력됩니다.</em></p>
+<p><img src="../assets/omx_ai_20261207/OMX-17-Inspect.jpg" alt="inspect 출력" /></p>
+<p><em><code>inspect</code> 출력. 실물 시연 데이터 <code>pen_class_001.hdf5</code>의 메타데이터(관측 도메인 <code>real</code>, 관절 이름, 영상 크기, 작업 지시문)와 에피소드별 배열 크기가 나옵니다.</em></p>
+<p><img src="../assets/omx_ai_20261207/OMX-17-Replay.jpg" alt="가상 시연 replay" /></p>
+<p><em>가상 시연 <code>pen_teleop_001.hdf5</code>를 <code>replay --viz kit</code>로 재생하는 화면. 이 재생은 실물 로봇에 명령을 보내지 않습니다.</em></p>
 <h2>물리 모델을 먼저 확인하는 이유</h2>
 <p>펜을 관통하는 현상은 충돌체 누락, 충돌 근사, 빠른 목표 변화, 시간 간격, 접촉·구동 설정을 함께 점검해야 합니다. 외형 메시가 속이 빈 모양이라는 사실만으로 원인을 단정하지 않습니다. 충돌체를 시각화하고 손가락과 펜에 실제 접촉이 생기는지 확인합니다.</p>
 <p>stiffness는 목표각 오차에 대한 복원 강도, damping은 움직임을 감쇠하는 항으로 이해합니다. 값을 올리는 것만으로 잡기가 좋아지는 것은 아닙니다. 토크·속도 제한, 마찰, 물체 질량, 접촉 계산과 함께 결과가 달라집니다. 조정값은 데이터·모델에 남기고 다른 설정의 시연을 무심코 섞지 않습니다.</p>
@@ -227,6 +287,10 @@ docker compose -f docker/docker-compose.yml up -d --pull never
 # 미리보기를 확인한 뒤 실제로 움직입니다
 ./isaaclab/run.sh replay-real isaaclab/datasets/omx_real_class_001/episode_실제파일명.npz --execute
 </code></pre>
+<p><img src="../assets/omx_ai_20261207/OMX-18-1.jpg" alt="재생 시작 전" /></p>
+<p><img src="../assets/omx_ai_20261207/OMX-18-2.jpg" alt="펜을 잡은 순간" /></p>
+<p><img src="../assets/omx_ai_20261207/OMX-18-3.jpg" alt="펜을 들어 올린 상태" /></p>
+<p><em>녹화한 시연을 <code>replay-real --execute</code>로 재생해 Follower가 혼자 펜을 드는 순서: 시작 자세 → 잡기 → 들어 올리기. Leader는 꺼져 있습니다(2026-12-07).</em></p>
 <p><code>--execute</code>는 시작 자세로 이동한 뒤 Enter를 기다립니다. 기본 속도는 녹화의 절반(<code>--time_scale 2.0</code>)이고, 끝난 뒤에도 그리퍼는 닫혀 있습니다. 같은 명령 토픽에 다른 발행자(Leader 등)가 있으면 실행을 거부합니다. 녹화 재생은 기록한 동작을 그대로 반복하는 것이며, 학습한 정책이 스스로 판단해 펜을 든 것이 아닙니다.</p>
 <h2>성공 시연의 조건</h2>
 <p>펜을 작업면에 둔 상태에서 시작하고, 잡은 뒤 들어 올려 약 1초 유지합니다. 손가락만 닫았거나 들다 떨어진 장면을 성공으로 넣지 않습니다. 초기 실습에서는 배경·조명·펜·카메라·시작 자세를 고정하고, 시연마다 접근·파지 시점과 길이를 비슷하게 맞춥니다. 이후 위치와 방향의 변화를 늘립니다.</p>
@@ -1386,7 +1450,7 @@ python3 -m json.tool vla/checkpoints/pen_class_001/best/omx_policy.json
 <tr>
 <td>오프라인 비교</td>
 <td>팔 오차가 &quot;가만히 있기&quot;보다 큼. 예측이 떨림</td>
-<td><a href="../../isaaclab/reports/pen_class_001_eval.png">그래프</a>, <a href="../../isaaclab/reports/pen_class_001_loss.png">손실</a></td>
+<td>아래 그래프</td>
 </tr>
 <tr>
 <td>그리퍼</td>
@@ -1400,6 +1464,10 @@ python3 -m json.tool vla/checkpoints/pen_class_001/best/omx_policy.json
 </tr>
 </tbody>
 </table>
+<p><img src="../assets/omx_ai_20261207/pen_class_001_loss.png" alt="VLA 학습 손실" /></p>
+<p><em>빨간 선은 학습에 쓰지 않은 시연 10개로 잰 검증 손실, 회색 선은 학습 손실입니다. 검증 손실은 4,000스텝에서 가장 낮고(0.0582) 그 뒤로 조금씩 올라갑니다. 시연을 외우기 시작했다는 신호입니다.</em></p>
+<p><img src="../assets/omx_ai_20261207/pen_class_001_eval.png" alt="오프라인 비교" /></p>
+<p><em>검증 시연 3개에서 사람의 시연(검은 선)과 모델 예측(빨간 선)을 관절별로 겹쳐 그렸습니다. 로봇은 움직이지 않았습니다. 큰 흐름은 따라가지만 예측이 떨리고, 그리퍼는 시연이 끝까지 쥐고 있는 구간에서 0 근처로 풀립니다.</em></p>
 <h3>가상 시험이 알려준 두 가지</h3>
 <ol>
 <li><strong>시작 자세가 가상 로봇 관절 범위를 벗어납니다.</strong> 실물 시연 46개 중 45개의 <code>joint3</code> 시작값이 <code>1.57~1.69</code>인데 가상 로봇의 상한은 <code>1.5708</code>입니다. <code>--training_start</code>만 쓰면 <code>Training start is outside simulated joint limits</code>로 멈춥니다. <code>joint3</code>이 범위 안에 있는 <code>demo_11</code>로 시작해야 통과합니다. 이 시연은 <code>joint2</code>가 <code>-1.57</code>이라 다른 시연(<code>-1.87</code> 안팎)과 다릅니다.</li>

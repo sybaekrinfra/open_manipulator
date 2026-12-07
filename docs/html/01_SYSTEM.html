@@ -53,9 +53,25 @@
 </tr>
 </tbody>
 </table>
+<p><img src="../assets/omx_ai_20261207/OMX-01.jpg" alt="조립이 끝난 OMX-AI 한 세트" /></p>
+<p><em>조립이 끝난 OMX-AI 한 세트. 앞쪽이 Leader, 뒤쪽이 손목 카메라를 단 Follower입니다.</em></p>
 <p>현재 관절 명령은 <code>joint1</code>부터 <code>joint5</code>, <code>gripper_joint_1</code> 순서의 6개 절대 목표각이며 단위는 rad입니다. <code>gripper_joint_2</code>는 mimic 관절로, 독립 명령을 예측하지 않습니다. 실제 명령 토픽은 <code>/leader/joint_trajectory</code>, 관측은 <code>/joint_states</code>입니다.</p>
 <h2>설치와 기동</h2>
 <p>Docker 기동·진입, ROS 설정, 직렬 장치 지정은 <a href="../../LAUNCH.md">LAUNCH.md</a>를 사용합니다. <code>/dev/ttyACM0</code> 같은 번호는 재연결 때 바뀔 수 있으므로 <code>/dev/serial/by-id/</code>로 Leader와 Follower를 구분합니다. 이 책에서 다른 장치의 직렬 번호를 독자에게 그대로 복사하도록 안내하지 않습니다.</p>
+<pre><code class="language-bash">cd ~
+git clone https://github.com/sybaekrinfra/open_manipulator.git
+cd ~/open_manipulator
+git rev-parse HEAD
+</code></pre>
+<p><img src="../assets/omx_ai_20261207/OMX-02-clone.jpg" alt="Clone 결과" /></p>
+<p><img src="../assets/omx_ai_20261207/OMX-02-Tree-crop.jpg" alt="저장소 폴더 구조" /></p>
+<p><em>Clone 결과와 저장소 폴더 구조. 사진은 <code>~/Desktop</code>에서 실행한 화면이며, 이 문서의 명령은 <code>~/open_manipulator</code>를 기준으로 합니다.</em></p>
+<p>Leader USB만 연결한 상태와 Follower USB만 연결한 상태에서 각각 <code>ls -al /dev/serial/by-id/</code>를 실행해 두 장치를 구분합니다.</p>
+<p><img src="../assets/omx_ai_20261207/OMX-03.jpg" alt="Leader만 연결했을 때의 serial ID" /></p>
+<p><img src="../assets/omx_ai_20261207/OMX-04.jpg" alt="Leader에 이어 Follower만 연결했을 때의 ID" /></p>
+<p><em>첫 줄이 Leader, 둘째 줄이 Follower의 ID입니다. 장비마다 ID가 다릅니다.</em></p>
+<p><img src="../assets/omx_ai_20261207/OMX-05.jpg" alt="Follower launch 파일의 port_name 기본값" /></p>
+<p><em><code>omx_f_follower_ai.launch.py</code>의 <code>port_name</code> 기본값에 이 장비의 Follower ID를 넣은 예. 파일을 고치지 않고 <code>port_name:=</code> 인자로 넘겨도 됩니다.</em></p>
 <pre><code class="language-bash">cd ~/open_manipulator
 docker compose -f docker/docker-compose.yml up -d --pull never
 ./docker/container.sh enter
@@ -63,6 +79,21 @@ docker compose -f docker/docker-compose.yml up -d --pull never
 <p><code>./docker/container.sh start</code>는 배포 이미지를 내려받으므로 로컬 설정(도메인 39, Cyclone DDS)이 빠질 수 있습니다. 로컬 이미지를 처음 만들 때는 <a href="../../LAUNCH.md">LAUNCH.md</a>의 <code>docker compose ... build</code>를 먼저 실행합니다. 노트북마다 도메인 번호를 다르게 할 때는 호스트 <code>~/.bashrc</code>와 <code>docker/docker-compose.yml</code>의 <code>ROS_DOMAIN_ID</code>를 같은 값으로 바꾸고, 호스트와 컨테이너에서 <code>printenv ROS_DOMAIN_ID</code>가 같은지 확인합니다.</p>
 <p>현재 환경은 uv나 가상환경을 사용하지 않습니다. ROS 입출력은 시스템 ROS Python, 학습·Isaac 실행은 Isaac Sim 내장 Python을 사용합니다. 새 모델 의존성을 설치할 때 기존 Isaac의 torch·numpy를 함께 교체하지 않습니다.</p>
 <p>2026-12-03 로컬 확인값은 Isaac Sim <code>6.0.1-rc.7</code>, Isaac Lab <code>6.1.11</code>, RTX 6000 Ada 약 48GiB입니다. 이것은 LeIsaac 공식 호환 조합을 검증했다는 뜻이 아닙니다. 교육 재현 환경은 실제 사용한 패키지·모델 revision을 함께 기록해야 합니다.</p>
+<h2>원격조작과 모나미 펜 들기</h2>
+<p>컨테이너 터미널 두 개에서 Follower와 Leader를 따로 실행합니다. 재생 단계에서 Leader만 종료하기 쉽습니다.</p>
+<pre><code class="language-bash"># 컨테이너 터미널 A: Follower
+ros2 launch open_manipulator_bringup omx_f_follower_ai.launch.py
+# 컨테이너 터미널 B: Leader
+ros2 launch open_manipulator_bringup omx_l_leader_ai.launch.py
+</code></pre>
+<p>펜을 단단히 쥐도록 Leader 그리퍼 오프셋을 <code>-0.08</code>로 설정해 두었습니다(<code>open_manipulator_bringup/config/omx_l_leader_ai/hardware_controller_manager.yaml</code>).</p>
+<p><img src="../assets/omx_ai_20261207/OMX-06.jpg" alt="원격조작" /></p>
+<p><em>앞쪽 Leader를 손으로 움직이면 뒤쪽 Follower가 같은 자세를 따라갑니다.</em></p>
+<p><img src="../assets/omx_ai_20261207/OMX-07.jpg" alt="원격조작으로 펜을 든 Follower" /></p>
+<p><em>원격조작으로 모나미 볼펜을 들어 올린 Follower. VLA 자율 파지가 아니라 사람이 Leader로 조작한 결과입니다. 이 로봇 1대에서 10회 중 10회 성공했습니다.</em></p>
+<h2>카메라</h2>
+<p><img src="../assets/omx_ai_20261207/OMX-08.jpg" alt="카메라 장치 확인" /></p>
+<p><em><code>ls /dev/video*</code> 결과. 이 장비에서는 카메라 하나에 <code>/dev/video0</code>과 <code>/dev/video1</code>이 함께 보입니다.</em></p>
 <p>카메라만 확인할 때는 <code>./isaaclab/run.sh deploy-view --camera /dev/video0</code>(RViz 표시, <code>--no_rviz</code>면 발행만)을, 실물 관측을 Isaac에서 볼 때는 <code>./isaaclab/run.sh deploy-view --kit --camera /dev/video0</code>을 사용합니다. <code>/dev/video0</code>이 항상 손목 카메라는 아니므로 <code>ls -al /dev/video*</code>로 먼저 확인합니다. 이 화면은 실측 관절을 표시하는 뷰어입니다. 같은 화면에서 보인다는 이유로 가상 물리나 정책 성공률까지 검증된 것은 아닙니다.</p>
 </article><div class="pager"><a href="index.html">이전 · OMX-AI 실행 매뉴얼</a><a href="02_SIMULATION.html">다음 · 2. 시뮬레이션에서 배우는 데이터 수집과 모방학습</a></div><footer>각 단계의 명령을 순서대로 실행하고 화면·출력·완료 조건을 확인하세요.</footer></main>
 <script src="search-data.js"></script><script src="reader.js"></script></body></html>

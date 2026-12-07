@@ -27,6 +27,14 @@
 ./isaaclab/run.sh replay-real isaaclab/datasets/omx_real_class_001/episode_실제파일명.npz --execute
 ```
 
+![재생 시작 전](assets/omx_ai_20261207/OMX-18-1.jpg)
+
+![펜을 잡은 순간](assets/omx_ai_20261207/OMX-18-2.jpg)
+
+![펜을 들어 올린 상태](assets/omx_ai_20261207/OMX-18-3.jpg)
+
+*녹화한 시연을 `replay-real --execute`로 재생해 Follower가 혼자 펜을 드는 순서: 시작 자세 → 잡기 → 들어 올리기. Leader는 꺼져 있습니다(2026-12-07).*
+
 `--execute`는 시작 자세로 이동한 뒤 Enter를 기다립니다. 기본 속도는 녹화의 절반(`--time_scale 2.0`)이고, 끝난 뒤에도 그리퍼는 닫혀 있습니다. 같은 명령 토픽에 다른 발행자(Leader 등)가 있으면 실행을 거부합니다. 녹화 재생은 기록한 동작을 그대로 반복하는 것이며, 학습한 정책이 스스로 판단해 펜을 든 것이 아닙니다.
 
 ## 성공 시연의 조건

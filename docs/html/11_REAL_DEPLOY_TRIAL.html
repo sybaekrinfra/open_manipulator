@@ -35,7 +35,7 @@
 <tr>
 <td>오프라인 비교</td>
 <td>팔 오차가 &quot;가만히 있기&quot;보다 큼. 예측이 떨림</td>
-<td><a href="../../isaaclab/reports/pen_class_001_eval.png">그래프</a>, <a href="../../isaaclab/reports/pen_class_001_loss.png">손실</a></td>
+<td>아래 그래프</td>
 </tr>
 <tr>
 <td>그리퍼</td>
@@ -49,6 +49,10 @@
 </tr>
 </tbody>
 </table>
+<p><img src="../assets/omx_ai_20261207/pen_class_001_loss.png" alt="VLA 학습 손실" /></p>
+<p><em>빨간 선은 학습에 쓰지 않은 시연 10개로 잰 검증 손실, 회색 선은 학습 손실입니다. 검증 손실은 4,000스텝에서 가장 낮고(0.0582) 그 뒤로 조금씩 올라갑니다. 시연을 외우기 시작했다는 신호입니다.</em></p>
+<p><img src="../assets/omx_ai_20261207/pen_class_001_eval.png" alt="오프라인 비교" /></p>
+<p><em>검증 시연 3개에서 사람의 시연(검은 선)과 모델 예측(빨간 선)을 관절별로 겹쳐 그렸습니다. 로봇은 움직이지 않았습니다. 큰 흐름은 따라가지만 예측이 떨리고, 그리퍼는 시연이 끝까지 쥐고 있는 구간에서 0 근처로 풀립니다.</em></p>
 <h3>가상 시험이 알려준 두 가지</h3>
 <ol>
 <li><strong>시작 자세가 가상 로봇 관절 범위를 벗어납니다.</strong> 실물 시연 46개 중 45개의 <code>joint3</code> 시작값이 <code>1.57~1.69</code>인데 가상 로봇의 상한은 <code>1.5708</code>입니다. <code>--training_start</code>만 쓰면 <code>Training start is outside simulated joint limits</code>로 멈춥니다. <code>joint3</code>이 범위 안에 있는 <code>demo_11</code>로 시작해야 통과합니다. 이 시연은 <code>joint2</code>가 <code>-1.57</code>이라 다른 시연(<code>-1.87</code> 안팎)과 다릅니다.</li>

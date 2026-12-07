@@ -55,7 +55,7 @@ SmolVLA 미세조정은 VLA 모방학습입니다. Isaac Lab 학습이나 강화
 
 녹화 창의 키는 `r`, `s`, `f`, `d`, `q`입니다. 각 키의 의미는 [3장](03_REAL_DATA.md)과 `isaaclab/record_real.py`에서 확인합니다.
 
-(실패를 포함한 VLA 결과는 교재에 그대로 싣습니다. 그래프: `isaaclab/reports/pen_class_001_eval.png`, `pen_class_001_loss.png` — Git에 없으므로 따로 전달)
+(실패를 포함한 VLA 결과는 교재에 그대로 싣습니다. 사진과 그래프는 `docs/assets/omx_ai_20261207/`에 있습니다. 녹화 재생으로 펜을 든 사진은 `OMX-18-1~3`, VLA 그래프는 `pen_class_001_loss.png`, `pen_class_001_eval.png`입니다.)
 
 재생 (`--execute`가 없으면 미리보기만 합니다):
 
