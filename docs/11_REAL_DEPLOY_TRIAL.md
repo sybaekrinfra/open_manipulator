@@ -23,7 +23,7 @@
 
 ## 11.2. 실행 순서
 
-모든 명령은 호스트(컨테이너 밖)의 `~/open_manipulator`에서 실행합니다. **0~3단계는 로봇을 움직이지 않습니다.**
+모든 명령은 호스트(컨테이너 밖)의 `~/open_manipulator`에서 실행합니다. **0~1단계와 3단계는 로봇을 움직이지 않습니다. 2단계는 Leader로 시작 자세를 맞출 때만 움직입니다.**
 
 ### 0. 가상 시험 보고서 만들기 (필수)
 
@@ -61,6 +61,7 @@ Follower와 카메라를 켭니다. Leader는 시작 자세를 맞출 때만 쓰
 
 ```bash
 source /opt/ros/jazzy/setup.bash
+export ROS_DOMAIN_ID=39 RMW_IMPLEMENTATION=rmw_cyclonedds_cpp
 /usr/bin/python3 vla/check_start.py
 ```
 
