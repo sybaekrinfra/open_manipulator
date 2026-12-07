@@ -16,6 +16,8 @@ cd ~/open_manipulator
 | 각 단계를 알고 싶을 때 | [7. 변환·추론·학습·Isaac 실행](07_VLA_PRACTICE.md) | 생성 파일과 실제 출력 해석 |
 | 가상 펜 리프트를 보고 싶을 때 | [8. Monami Pen Lift 실행과 화면](08_MONAMI_CASE.md) | 기존 CNN의 가상 리프트와 VLA 시험 화면 |
 | 직접 모으고 실물까지 실행할 때 | [9. 수집 → VLA 모방학습 → 가상 평가·증강 → 실물](09_REAL_WORKFLOW.md) | 기준 모델의 실행 절차와 증강·추가 학습의 구현 필요 범위 |
+| 학습한 모델을 실물에 시험할 때 | [10. 실물 배포 시험 기록](10_REAL_DEPLOY_TRIAL.md) | 실행 순서, 알려진 한계, 시험·실패 기록표 |
+| 이전 실험 기록을 볼 때 | [Reference](REFERENCE.md) | Codex 작업 중 읽어도 되는 기록, 실패 기록, 옛 버전 구분 |
 
 ## 앞 단계가 필요하면
 

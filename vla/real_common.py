@@ -47,6 +47,9 @@ def training_reference(bundle, manifest, episode):
     # Small observation/command tolerance; this is not a collision model.
     bounds[:, 0] = np.maximum(-2*np.pi, bounds[:, 0]-.05)
     bounds[:, 1] = np.minimum(2*np.pi, bounds[:, 1]+.05)
+    # Opening the gripper a little wider than any demo is harmless; only the open side is relaxed.
+    # The closed side (squeeze) keeps the strict limit.
+    bounds[5, 1] += .15
     return dict(start_episode=episode, reference_start=selected[0]['observation.state'],
                 bounds=bounds.tolist())
 

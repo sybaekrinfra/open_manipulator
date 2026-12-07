@@ -65,7 +65,7 @@ def main():
         start_q = torch.as_tensor(reference['reference_start'], device=scene.device, dtype=torch.float32)
         limits = robot.data.joint_pos_limits.torch[0,joint_ids]
         if bool(torch.any(start_q < limits[:,0]) or torch.any(start_q > limits[:,1])):
-            raise ValueError('Training start is outside simulated joint limits')
+            raise ValueError('Training start is outside simulated joint limits: start=%s lower=%s upper=%s'%(start_q.tolist(),limits[:,0].tolist(),limits[:,1].tolist()))
         positions = robot.data.joint_pos.torch.clone()
         positions[0,joint_ids] = start_q
         positions[0,robot.joint_names.index('gripper_joint_2')] = -start_q[-1]
