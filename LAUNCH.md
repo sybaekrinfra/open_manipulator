@@ -101,15 +101,15 @@ nano ~/open_manipulator/open_manipulator_bringup/launch/omx_f.launch.py
 
 ```python
 # omx_l_leader_ai.launch.py의 port_name 기본값
-default_value='/dev/serial/by-id/usb-ROBOTIS_OpenRB-150_9FDE537C50323952582E3120FF07290F-if00',
+default_value='/dev/serial/by-id/usb-ROBOTIS_OpenRB-150_11D8FB9C50323952582E3120FF071105-if00',
 
 # omx_f_follower_ai.launch.py와 omx_f.launch.py의 port_name 기본값
-default_value='/dev/serial/by-id/usb-ROBOTIS_OpenRB-150_A3DED38050323952582E3120FF060128-if00',
+default_value='/dev/serial/by-id/usb-ROBOTIS_OpenRB-150_B0A3470150323952582E3120FF071F1D-if00',
 ```
 
-위 값은 현재 확인한 보드에 맞춰 세 파일에 적용되어 있습니다.
-확인 당시 Leader는 `ttyACM1`, Follower는 `ttyACM0`이었지만, 설정은 고정 ID를 사용합니다.
+위 값은 저장소를 만든 PC의 장비 한 세트(2026-12-07 기준) 값입니다. 다른 장비에서는 그대로 쓰지 않습니다.
 다른 보드를 연결할 때는 실제 출력의 `usb-ROBOTIS_OpenRB-150_...-if00` 전체 이름으로 바꿉니다.
+파일을 고치지 않고 실행할 때 `port_name:=/dev/serial/by-id/<장치 이름>` 인자로 넘겨도 됩니다.
 이미 파일에 들어 있는 ID가 현재 보드의 ID와 같다면 변경하지 않아도 됩니다.
 Nano에서는 `Ctrl+O` → Enter로 저장하고 `Ctrl+X`로 종료합니다.
 

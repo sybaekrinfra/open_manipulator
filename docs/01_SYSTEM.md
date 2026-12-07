@@ -20,12 +20,14 @@ Docker 기동·진입, ROS 설정, 직렬 장치 지정은 [LAUNCH.md](../LAUNCH
 
 ```bash
 cd ~/open_manipulator
-./docker/container.sh start
+docker compose -f docker/docker-compose.yml up -d --pull never
 ./docker/container.sh enter
 ```
+
+`./docker/container.sh start`는 배포 이미지를 내려받으므로 로컬 설정(도메인 39, Cyclone DDS)이 빠질 수 있습니다. 로컬 이미지를 처음 만들 때는 [LAUNCH.md](../LAUNCH.md)의 `docker compose ... build`를 먼저 실행합니다. 노트북마다 도메인 번호를 다르게 할 때는 호스트 `~/.bashrc`와 `docker/docker-compose.yml`의 `ROS_DOMAIN_ID`를 같은 값으로 바꾸고, 호스트와 컨테이너에서 `printenv ROS_DOMAIN_ID`가 같은지 확인합니다.
 
 현재 환경은 uv나 가상환경을 사용하지 않습니다. ROS 입출력은 시스템 ROS Python, 학습·Isaac 실행은 Isaac Sim 내장 Python을 사용합니다. 새 모델 의존성을 설치할 때 기존 Isaac의 torch·numpy를 함께 교체하지 않습니다.
 
 2026-12-03 로컬 확인값은 Isaac Sim `6.0.1-rc.7`, Isaac Lab `6.1.11`, RTX 6000 Ada 약 48GiB입니다. 이것은 LeIsaac 공식 호환 조합을 검증했다는 뜻이 아닙니다. 교육 재현 환경은 실제 사용한 패키지·모델 revision을 함께 기록해야 합니다.
 
-실물 관측을 Isaac에서 볼 때는 `./isaaclab/run.sh deploy-view --kit --camera /dev/video0`을 사용합니다. 이 화면은 실측 관절을 표시하는 뷰어입니다. 같은 화면에서 보인다는 이유로 가상 물리나 정책 성공률까지 검증된 것은 아닙니다.
+카메라만 확인할 때는 `./isaaclab/run.sh deploy-view --camera /dev/video0`(RViz 표시, `--no_rviz`면 발행만)을, 실물 관측을 Isaac에서 볼 때는 `./isaaclab/run.sh deploy-view --kit --camera /dev/video0`을 사용합니다. `/dev/video0`이 항상 손목 카메라는 아니므로 `ls -al /dev/video*`로 먼저 확인합니다. 이 화면은 실측 관절을 표시하는 뷰어입니다. 같은 화면에서 보인다는 이유로 가상 물리나 정책 성공률까지 검증된 것은 아닙니다.

@@ -6,7 +6,62 @@
 <nav aria-label="장별 목차"><a class="" href="index.html">OMX-AI 실행 매뉴얼</a><a class="" href="01_SYSTEM.html">1. OMX-AI 시스템 구성</a><a class="" href="02_SIMULATION.html">2. 시뮬레이션에서 배우는 데이터 수집과 모방학습</a><a class="" href="03_REAL_DATA.html">3. 실물 시연 데이터의 품질</a><a class="" href="04_RESULTS.html">4. 확인한 결과와 실패에서 배운 점</a><a class="" href="05_RL_REFERENCE.html">5. 강화학습으로 보정하기 (Reference)</a><a class="" href="06_LEROBOT_VLA_ISAAC.html">6. LeRobot·VLA·Isaac 실습 시작하기</a><a class="" href="07_LESSON_PLAN.html">7. 실행 전 준비와 문제 해결</a><a class="" href="08_VLA_PRACTICE.html">8. 데이터 변환부터 Isaac 실행까지 따라 하기</a><a class="" href="09_MONAMI_CASE.html">9. Monami Pen Lift 실행과 화면 확인</a><a class="" href="10_REAL_WORKFLOW.html">10. 데이터 수집 → VLA 모방학습 → 가상 평가·데이터 증강 → 실물 시연</a><a class="" href="11_REAL_DEPLOY_TRIAL.html">11. 학습한 VLA를 실물 로봇에 배포하기 (시험 기록)</a><a class="" href="12_REFERENCE.html">Reference: 이전 작업 기록 (읽기 전용)</a></nav><a class="book" href="book.html">전체 매뉴얼 · 인쇄용</a></aside>
 <main id="content"><header><span>ROBOT LEARNING / OMX</span><button id="print" type="button">인쇄 / PDF</button></header>
 <article><section class="book-chapter" id="chapter-0"><h1>OMX-AI 실행 매뉴얼</h1>
-<p><strong>연결 시험은 <a href="06_LEROBOT_VLA_ISAAC.html">6장 빠른 실행</a>, 데이터 수집부터 실제 로봇까지는 <a href="10_REAL_WORKFLOW.html">10장 전체 실습</a>을 엽니다.</strong> 실제로 복사할 명령, 실행 중 보이는 화면, 완료 후 확인할 결과를 순서대로 정리했습니다. 이 PC에서 확인한 기준일은 2026-12-03입니다.</p>
+<p>교재 「NVIDIA Omniverse &amp; Physical AI」 7.8절(실물로 확장하기: OMX-AI)과 함께 보는 저장소 문서입니다. 기준일은 2026-12-07입니다.</p>
+<h2>교재 7.8절과 함께 볼 때</h2>
+<table>
+<thead>
+<tr>
+<th>교재</th>
+<th>저장소 문서</th>
+<th>상태 (2026-12-07)</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>7.8.1 Clone과 실행 환경</td>
+<td><a href="../../LAUNCH.md">LAUNCH.md</a> Docker·도메인, <a href="01_SYSTEM.html">1장 시스템 구성</a></td>
+<td>이 PC에서 확인</td>
+</tr>
+<tr>
+<td>7.8.2 USB 인식</td>
+<td><a href="../../LAUNCH.md">LAUNCH.md</a> USB 포트 식별</td>
+<td>장비마다 ID가 다름</td>
+</tr>
+<tr>
+<td>7.8.3 원격조작과 펜 들기</td>
+<td><a href="../../LAUNCH.md">LAUNCH.md</a> Teleoperation</td>
+<td>10회 중 10회 성공 (로봇 1대)</td>
+</tr>
+<tr>
+<td>7.8.4 카메라</td>
+<td><a href="01_SYSTEM.html">1장</a> 마지막 문단</td>
+<td>이 PC에서 확인</td>
+</tr>
+<tr>
+<td>7.8.5~7.8.6 Isaac Sim·OmniGraph</td>
+<td><a href="../../LAUNCH.md">LAUNCH.md</a> Isaac Sim 명령 전달</td>
+<td>이 PC에서 확인</td>
+</tr>
+<tr>
+<td>7.8.7 Isaac Lab 기록·재생</td>
+<td><a href="02_SIMULATION.html">2장</a>, <a href="../../isaaclab/README.md">Isaac Lab 가이드</a></td>
+<td>강사 시연</td>
+</tr>
+<tr>
+<td>7.8.8 실물 녹화와 재생으로 펜 들기</td>
+<td><a href="03_REAL_DATA.html">3장 실물 시연</a></td>
+<td><strong>수업 목표</strong>. 재생 성공 (로봇 1대)</td>
+</tr>
+<tr>
+<td>7.8.9 VLA 모방학습</td>
+<td><a href="11_REAL_DEPLOY_TRIAL.html">11장 실물 배포 시험 기록</a>, <a href="04_RESULTS.html">4장 결과</a></td>
+<td>학습 완료, 실물 자율 파지 <strong>미확인</strong></td>
+</tr>
+</tbody>
+</table>
+<p>수업 실습은 녹화 재생까지입니다. 5장 이후는 강사용·참고용입니다.</p>
+<h2>전체 문서</h2>
+<p>VLA 연결 시험(실물 로봇 없이 저장된 시연으로 변환·추론·학습·Isaac 실행)은 아래 명령 하나로 실행합니다.</p>
 <pre><code class="language-bash">cd ~/open_manipulator
 ./vla/run.sh lesson --viz kit
 </code></pre>
@@ -67,8 +122,8 @@
 </ul>
 <p>브라우저에서는 <a href="index.html">HTML 목차</a>, 인쇄할 때는 <a href="book.html">전체 실행 매뉴얼</a>을 사용합니다. Markdown을 수정한 뒤 <code>python3 docs/build_html.py</code>로 HTML을 다시 생성합니다.</p>
 <p>원본 데이터·모델과 <code>vla/lessons/</code>의 새 실행 결과는 Git에 포함되지 않습니다. 다른 PC에서는 7장의 준비 파일을 먼저 확인합니다. 문서에 보관한 실행 예제에는 단계별 로그와 JSON이 있으며 모델·데이터 전체를 포함하지 않습니다.</p>
-<p>현재 보관한 VLA는 연결 시험 모델입니다. 10장은 새 자료로 미세조정하고 실물 ROS 어댑터로 확인하는 절차입니다. 어댑터는 격리된 합성 ROS 환경에서 검증했으며 실제 VLA 파지 성공을 확인한 상태는 아닙니다. LeIsaac OMX 포팅·GR00T 학습은 포함하지 않습니다. 상세 개발 정보는 <a href="../../vla/README.md">vla/README.md</a>를 참고합니다.</p>
-<p>최종 목표는 <strong>실제 시연 → VLA 모방학습 → 가상 평가·데이터 증강·추가 학습 → 실물 평가</strong>입니다. 현재 명령은 기준 모델의 학습·가상/실물 시험까지 연결하며, VLA 증강 학습과 가상 성공 시연의 혼합 학습은 추가 구현이 필요합니다. 10.6.1~9.6.3에서 두 범위를 구분합니다.</p>
+<p>6장의 VLA는 연결 시험 모델입니다. 성공 시연 46개로 학습한 <code>pen_class_001</code>의 결과와 실물 시험 절차는 <a href="11_REAL_DEPLOY_TRIAL.html">11장</a>에 있으며, 실제 VLA 파지 성공은 아직 확인하지 못했습니다. LeIsaac OMX 포팅·GR00T 학습은 포함하지 않습니다. 상세 개발 정보는 <a href="../../vla/README.md">vla/README.md</a>를 참고합니다.</p>
+<p>최종 목표는 <strong>실제 시연 → VLA 모방학습 → 가상 평가·데이터 증강·추가 학습 → 실물 평가</strong>입니다. 현재 명령은 기준 모델의 학습·가상/실물 시험까지 연결하며, VLA 증강 학습과 가상 성공 시연의 혼합 학습은 추가 구현이 필요합니다. 10.6.1~10.6.3에서 두 범위를 구분합니다.</p>
 <h2>원본 프로젝트</h2>
 <p>이 저장소는 <a href="https://github.com/ROBOTIS-GIT/open_manipulator">ROBOTIS open_manipulator</a>를 기반으로 합니다. 원본 코드의 라이선스는 <a href="../../LICENSE">LICENSE</a>를 확인합니다.</p>
 </section><section class="book-chapter" id="chapter-1"><h1>1. OMX-AI 시스템 구성</h1>
@@ -123,12 +178,13 @@
 <h2>설치와 기동</h2>
 <p>Docker 기동·진입, ROS 설정, 직렬 장치 지정은 <a href="../../LAUNCH.md">LAUNCH.md</a>를 사용합니다. <code>/dev/ttyACM0</code> 같은 번호는 재연결 때 바뀔 수 있으므로 <code>/dev/serial/by-id/</code>로 Leader와 Follower를 구분합니다. 이 책에서 다른 장치의 직렬 번호를 독자에게 그대로 복사하도록 안내하지 않습니다.</p>
 <pre><code class="language-bash">cd ~/open_manipulator
-./docker/container.sh start
+docker compose -f docker/docker-compose.yml up -d --pull never
 ./docker/container.sh enter
 </code></pre>
+<p><code>./docker/container.sh start</code>는 배포 이미지를 내려받으므로 로컬 설정(도메인 39, Cyclone DDS)이 빠질 수 있습니다. 로컬 이미지를 처음 만들 때는 <a href="../../LAUNCH.md">LAUNCH.md</a>의 <code>docker compose ... build</code>를 먼저 실행합니다. 노트북마다 도메인 번호를 다르게 할 때는 호스트 <code>~/.bashrc</code>와 <code>docker/docker-compose.yml</code>의 <code>ROS_DOMAIN_ID</code>를 같은 값으로 바꾸고, 호스트와 컨테이너에서 <code>printenv ROS_DOMAIN_ID</code>가 같은지 확인합니다.</p>
 <p>현재 환경은 uv나 가상환경을 사용하지 않습니다. ROS 입출력은 시스템 ROS Python, 학습·Isaac 실행은 Isaac Sim 내장 Python을 사용합니다. 새 모델 의존성을 설치할 때 기존 Isaac의 torch·numpy를 함께 교체하지 않습니다.</p>
 <p>2026-12-03 로컬 확인값은 Isaac Sim <code>6.0.1-rc.7</code>, Isaac Lab <code>6.1.11</code>, RTX 6000 Ada 약 48GiB입니다. 이것은 LeIsaac 공식 호환 조합을 검증했다는 뜻이 아닙니다. 교육 재현 환경은 실제 사용한 패키지·모델 revision을 함께 기록해야 합니다.</p>
-<p>실물 관측을 Isaac에서 볼 때는 <code>./isaaclab/run.sh deploy-view --kit --camera /dev/video0</code>을 사용합니다. 이 화면은 실측 관절을 표시하는 뷰어입니다. 같은 화면에서 보인다는 이유로 가상 물리나 정책 성공률까지 검증된 것은 아닙니다.</p>
+<p>카메라만 확인할 때는 <code>./isaaclab/run.sh deploy-view --camera /dev/video0</code>(RViz 표시, <code>--no_rviz</code>면 발행만)을, 실물 관측을 Isaac에서 볼 때는 <code>./isaaclab/run.sh deploy-view --kit --camera /dev/video0</code>을 사용합니다. <code>/dev/video0</code>이 항상 손목 카메라는 아니므로 <code>ls -al /dev/video*</code>로 먼저 확인합니다. 이 화면은 실측 관절을 표시하는 뷰어입니다. 같은 화면에서 보인다는 이유로 가상 물리나 정책 성공률까지 검증된 것은 아닙니다.</p>
 </section><section class="book-chapter" id="chapter-2"><h1>2. 시뮬레이션에서 배우는 데이터 수집과 모방학습</h1>
 <p>시뮬레이션의 목적은 로봇의 구조, 관측과 액션의 관계, 에피소드 기록·재생, 정책 평가 과정을 반복해서 실험하는 데 있습니다. 가상 장면에서의 성공을 실제 로봇의 성공으로 옮겨 적지 않습니다.</p>
 <p><img src="../assets/monami_20261203/bc/01_overview.png" alt="Isaac Lab의 OMX-AI와 모나미 펜 작업 장면" /></p>
@@ -156,23 +212,35 @@
 </section><section class="book-chapter" id="chapter-3"><h1>3. 실물 시연 데이터의 품질</h1>
 <p>실물 학습에는 실제 카메라 영상, 관절 상태, 로봇에 보낸 목표각이 필요합니다. 관절 상태를 목표각으로 복사하면 관측과 행동의 차이를 잃습니다. 현재 수집기는 ROS 토픽을 구독하며 로봇 명령을 발행하지 않습니다.</p>
 <p>전체 실행 가이드는 <a href="../../isaaclab/PEN_LIFT_Real.md">PEN_LIFT_Real.md</a>입니다.</p>
+<p>녹화 전에 Follower·Leader 원격조작과 카메라 뷰어(<code>./isaaclab/run.sh deploy-view --kit --camera /dev/video0</code>)를 켭니다. 출력 폴더는 매번 새 이름을 씁니다.</p>
 <pre><code class="language-bash">./isaaclab/run.sh record-real --check_seconds 3
-./isaaclab/run.sh record-real --output isaaclab/datasets/real_pen_class_001
+./isaaclab/run.sh record-real \
+  --output isaaclab/datasets/omx_real_class_001 \
+  --camera_id omx_wrist_video0 \
+  --task_instruction &quot;Pick up the pen and hold it above the table.&quot;
 </code></pre>
-<p>Leader·Follower·카메라를 준비하고 <code>ready: true</code>를 확인합니다. <code>r</code>로 시작하고, Leader로 접근·닫기·들기·유지를 수행한 뒤 <code>s</code>로 성공을 저장합니다. 실패는 <code>f</code>, 미판정은 <code>u</code>, 폐기는 <code>d</code>입니다. 성공은 사람이 확인한 라벨이며 자동 물체 인식 결과가 아닙니다.</p>
+<p><code>ready: true</code>를 확인합니다. 녹화 창에서 <code>r</code>로 시작하고, Leader로 접근·닫기·들기·유지를 수행한 뒤 <code>s</code>로 성공을 저장합니다. 실패는 <code>f</code>, 미판정은 <code>u</code>, 폐기는 <code>d</code>, 종료는 <code>q</code>입니다. 성공은 사람이 확인한 라벨이며 자동 물체 인식 결과가 아닙니다.</p>
+<h2>녹화 재생으로 펜 들기 (수업의 핵심 실습)</h2>
+<p>2026-12-07 기준으로 이 로봇 1대에서 확인한 경로입니다. 원격조작 10회 중 10회 파지, 녹화한 시연의 실물 재생 성공(사용자 보고). 재생 전에 <strong>Leader와 녹화기를 종료</strong>하고 Follower만 남깁니다. 펜은 녹화 때와 같은 자리에 둡니다.</p>
+<pre><code class="language-bash"># 미리보기: 로봇을 움직이지 않습니다
+./isaaclab/run.sh replay-real isaaclab/datasets/omx_real_class_001/episode_실제파일명.npz
+# 미리보기를 확인한 뒤 실제로 움직입니다
+./isaaclab/run.sh replay-real isaaclab/datasets/omx_real_class_001/episode_실제파일명.npz --execute
+</code></pre>
+<p><code>--execute</code>는 시작 자세로 이동한 뒤 Enter를 기다립니다. 기본 속도는 녹화의 절반(<code>--time_scale 2.0</code>)이고, 끝난 뒤에도 그리퍼는 닫혀 있습니다. 같은 명령 토픽에 다른 발행자(Leader 등)가 있으면 실행을 거부합니다. 녹화 재생은 기록한 동작을 그대로 반복하는 것이며, 학습한 정책이 스스로 판단해 펜을 든 것이 아닙니다.</p>
 <h2>성공 시연의 조건</h2>
 <p>펜을 작업면에 둔 상태에서 시작하고, 잡은 뒤 들어 올려 약 1초 유지합니다. 손가락만 닫았거나 들다 떨어진 장면을 성공으로 넣지 않습니다. 초기 실습에서는 배경·조명·펜·카메라·시작 자세를 고정하고, 시연마다 접근·파지 시점과 길이를 비슷하게 맞춥니다. 이후 위치와 방향의 변화를 늘립니다.</p>
 <p>기록은 명령 콜백 전에 받은 최신 영상·상태를 사용합니다. 이는 ROS 수신 기반 정렬이며 하드웨어 동기화가 아닙니다. 오래된 관측, 끊긴 명령, 잘못된 시간 순서의 에피소드는 유효하지 않은 것으로 남깁니다. 관측한 명령이 하드웨어에서 수락됐다는 사실을 독립적으로 증명하지는 않습니다.</p>
-<pre><code class="language-bash">./isaaclab/run.sh record-real --review isaaclab/datasets/real_pen_class_001/episode_실제파일명.npz
-./isaaclab/run.sh pack-real --input isaaclab/datasets/real_pen_class_001 \
-  --output isaaclab/datasets/real_pen_class_001.hdf5
+<pre><code class="language-bash">./isaaclab/run.sh record-real --review isaaclab/datasets/omx_real_class_001/episode_실제파일명.npz
+./isaaclab/run.sh pack-real --input isaaclab/datasets/omx_real_class_001 \
+  --output isaaclab/datasets/omx_real_class_001.hdf5
 </code></pre>
 <p>영상 검토는 저장 데이터만 재생합니다. 로봇에 액션을 보내는 재생과 구분합니다. 성공·실패·미판정·유효성 정보를 보존하고, 현재 기본 학습은 유효한 성공 시연만 선택합니다. 에피소드 전체를 기준으로 학습·검증을 나눕니다.</p>
 <h2>시작 자세와 배포</h2>
 <p>현재 배포기는 학습 시연의 평균 시작 자세를 쓰거나 <code>--start_episode demo_0</code>으로 학습에 사용된 시연을 선택합니다. <code>--align_start --execute</code>는 그 관절 자세로 이동하고 정지를 확인한 뒤 새 영상을 촬영합니다. <code>--execute</code>가 없으면 정렬도 미리보기입니다.</p>
 <p>초기화는 관측 조건을 맞추는 단계입니다. 불충분한 데이터, 시점 불일치, 거친 예측 경로가 함께 해결되는 것은 아닙니다. 현재 사용자 정의 CNN 모델은 교육용 성공 사례로 채택하지 않았습니다. 구체적인 실패와 데이터 수는 <a href="04_RESULTS.html">결과와 한계</a>에 정리합니다.</p>
 </section><section class="book-chapter" id="chapter-4"><h1>4. 확인한 결과와 실패에서 배운 점</h1>
-<p>이 장은 2026-12-03까지의 기록입니다. 테스트 통과, 가상 리프트, 사람의 성공 라벨, 실물 정책의 성공을 구분합니다.</p>
+<p>이 장은 2026-12-03까지의 기록에 2026-12-07 결과를 더했습니다. 테스트 통과, 가상 리프트, 사람의 성공 라벨, 실물 정책의 성공을 구분합니다.</p>
 <table>
 <thead>
 <tr>
@@ -182,6 +250,21 @@
 </tr>
 </thead>
 <tbody>
+<tr>
+<td>원격조작 펜 파지 (12-03)</td>
+<td>10회 중 10회 (Leader 그리퍼 오프셋 <code>-0.08</code>, 로봇 1대)</td>
+<td>다른 로봇·조에서도 같은 결과</td>
+</tr>
+<tr>
+<td>녹화 시연 실물 재생 (12-03)</td>
+<td>모두 성공</td>
+<td>학습 정책의 능력</td>
+</tr>
+<tr>
+<td>SmolVLA 본 학습 <code>pen_class_001</code> (12-07)</td>
+<td>성공 시연 46개, 최적 4,000스텝(검증 손실 0.0582)</td>
+<td>실물 자율 파지. 오프라인 비교에서 팔 예측이 흔들리고 그리퍼가 마지막에 풀림, Isaac 가상 시험 실패 (<a href="11_REAL_DEPLOY_TRIAL.html">11장</a>)</td>
+</tr>
 <tr>
 <td>ROS·카메라·Isaac 뷰어</td>
 <td>실측 관절·USB 영상 표시 경로 구현</td>
@@ -1272,7 +1355,7 @@ python3 -m json.tool vla/checkpoints/pen_class_001/best/omx_policy.json
 <li>격리된 ROS 도메인 190의 합성 카메라·관절 입력으로 실제 SmolVLA를 2회 추론했고 명령은 0건이었습니다. 이것을 실제 USB 영상 시험이라고 표시하지 않습니다.</li>
 <li>합성 Follower로 짧은 목표 실행·속도 제한, 중복 제어기 차단, 오래된 원본 타임스탬프 거절, 관측 재사용·기간 만료 거절, 추론 대기 중 피드백 중단 시 종료를 시험했습니다.</li>
 </ul>
-<p>새 성공 시연 약 50개 수집, 20,000-step 학습, 실제 VLA 파지는 아직 수행하지 않았습니다. 증강 데이터 기반 VLA 추가 학습과 실물·가상 혼합 학습도 구현·검증하지 않았습니다. 이 문서의 실행 절차와 10.6.1~10.6.3의 추가 구현 단계를 구분합니다.</p>
+<p>2026-12-07에 성공 시연 46개 수집과 20,000-step 학습(<code>pen_class_001</code>)을 마쳤습니다. 실제 VLA 파지는 아직 확인하지 못했습니다(<a href="11_REAL_DEPLOY_TRIAL.html">11장</a>). 증강 데이터 기반 VLA 추가 학습과 실물·가상 혼합 학습도 구현·검증하지 않았습니다. 이 문서의 실행 절차와 10.6.1~10.6.3의 추가 구현 단계를 구분합니다.</p>
 </section><section class="book-chapter" id="chapter-11"><h1>11. 학습한 VLA를 실물 로봇에 배포하기 (시험 기록)</h1>
 <p><strong>이 문서는 성공 가이드가 아니라 시험 기록입니다.</strong> 2026-12-07 기준으로 이 모델이 실물에서 펜을 든다는 증거는 없습니다. 실행하고 결과를 아래 표에 계속 채웁니다. <strong>실패한 기록도 교육 자료입니다.</strong> 어느 단계에서 왜 막혔는지를 남깁니다.</p>
 <ul>

@@ -6,7 +6,7 @@
 <nav aria-label="장별 목차"><a class="" href="index.html">OMX-AI 실행 매뉴얼</a><a class="" href="01_SYSTEM.html">1. OMX-AI 시스템 구성</a><a class="" href="02_SIMULATION.html">2. 시뮬레이션에서 배우는 데이터 수집과 모방학습</a><a class="" href="03_REAL_DATA.html">3. 실물 시연 데이터의 품질</a><a class="active" href="04_RESULTS.html">4. 확인한 결과와 실패에서 배운 점</a><a class="" href="05_RL_REFERENCE.html">5. 강화학습으로 보정하기 (Reference)</a><a class="" href="06_LEROBOT_VLA_ISAAC.html">6. LeRobot·VLA·Isaac 실습 시작하기</a><a class="" href="07_LESSON_PLAN.html">7. 실행 전 준비와 문제 해결</a><a class="" href="08_VLA_PRACTICE.html">8. 데이터 변환부터 Isaac 실행까지 따라 하기</a><a class="" href="09_MONAMI_CASE.html">9. Monami Pen Lift 실행과 화면 확인</a><a class="" href="10_REAL_WORKFLOW.html">10. 데이터 수집 → VLA 모방학습 → 가상 평가·데이터 증강 → 실물 시연</a><a class="" href="11_REAL_DEPLOY_TRIAL.html">11. 학습한 VLA를 실물 로봇에 배포하기 (시험 기록)</a><a class="" href="12_REFERENCE.html">Reference: 이전 작업 기록 (읽기 전용)</a></nav><a class="book" href="book.html">전체 매뉴얼 · 인쇄용</a></aside>
 <main id="content"><header><span>ROBOT LEARNING / OMX</span><button id="print" type="button">인쇄 / PDF</button></header>
 <article><h1>4. 확인한 결과와 실패에서 배운 점</h1>
-<p>이 장은 2026-12-03까지의 기록입니다. 테스트 통과, 가상 리프트, 사람의 성공 라벨, 실물 정책의 성공을 구분합니다.</p>
+<p>이 장은 2026-12-03까지의 기록에 2026-12-07 결과를 더했습니다. 테스트 통과, 가상 리프트, 사람의 성공 라벨, 실물 정책의 성공을 구분합니다.</p>
 <table>
 <thead>
 <tr>
@@ -16,6 +16,21 @@
 </tr>
 </thead>
 <tbody>
+<tr>
+<td>원격조작 펜 파지 (12-03)</td>
+<td>10회 중 10회 (Leader 그리퍼 오프셋 <code>-0.08</code>, 로봇 1대)</td>
+<td>다른 로봇·조에서도 같은 결과</td>
+</tr>
+<tr>
+<td>녹화 시연 실물 재생 (12-03)</td>
+<td>모두 성공</td>
+<td>학습 정책의 능력</td>
+</tr>
+<tr>
+<td>SmolVLA 본 학습 <code>pen_class_001</code> (12-07)</td>
+<td>성공 시연 46개, 최적 4,000스텝(검증 손실 0.0582)</td>
+<td>실물 자율 파지. 오프라인 비교에서 팔 예측이 흔들리고 그리퍼가 마지막에 풀림, Isaac 가상 시험 실패 (<a href="11_REAL_DEPLOY_TRIAL.html">11장</a>)</td>
+</tr>
 <tr>
 <td>ROS·카메라·Isaac 뷰어</td>
 <td>실측 관절·USB 영상 표시 경로 구현</td>
