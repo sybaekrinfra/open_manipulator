@@ -23,7 +23,7 @@
 
 ## 11.2. 실행 순서
 
-모든 명령은 호스트(컨테이너 밖)의 `~/open_manipulator`에서 실행합니다. **0~2단계는 로봇을 움직이지 않습니다.**
+모든 명령은 호스트(컨테이너 밖)의 `~/open_manipulator`에서 실행합니다. **0~3단계는 로봇을 움직이지 않습니다.**
 
 ### 0. 가상 시험 보고서 만들기 (필수)
 
@@ -57,7 +57,14 @@ Follower와 카메라를 켭니다. Leader는 시작 자세를 맞출 때만 쓰
   --start_episode demo_11 --show_start
 ```
 
-출력된 `Training start [rad]`에 로봇을 맞춥니다. 허용 오차는 모든 관절 `0.10 rad`입니다. Leader로 맞춘 뒤 **Leader 터미널을 Ctrl+C로 종료**합니다. 펜은 수집 때와 같은 자리에 둡니다.
+출력된 `Training start [rad]`에 로봇을 맞춥니다. 허용 오차는 모든 관절 `0.10 rad`입니다. 맞추는 동안 다른 터미널에서 현재 자세와의 차이를 실시간으로 볼 수 있습니다(명령은 보내지 않습니다).
+
+```bash
+source /opt/ros/jazzy/setup.bash
+/usr/bin/python3 vla/check_start.py
+```
+
+모든 관절이 맞으면 줄 끝에 `| OK`가, 아니면 `| move:`와 맞춰야 할 관절이 나옵니다. Ctrl+C로 끝냅니다. Leader로 맞춘 뒤 **Leader 터미널을 Ctrl+C로 종료**합니다. 펜은 수집 때와 같은 자리에 둡니다.
 
 ### 3. 미리보기 (로봇 안 움직임)
 
@@ -91,7 +98,7 @@ python3 -m json.tool vla/reports/pen_class_001_real_preview_001/report.json
 
 `--speed 0.30 --gripper_speed 0.20`은 이 프로그램이 허용하는 최댓값입니다. 처음 접근 방향과 추종을 확인하는 단계이므로 펜을 들 것으로 기대하지 않습니다.
 
-### 6. 전체 동작 시험
+### 5. 전체 동작 시험
 
 로봇과 펜을 시작 상태로 되돌린 뒤 실행합니다. 되돌릴 때 Leader를 썼으면 다시 종료합니다.
 
@@ -103,7 +110,7 @@ python3 -m json.tool vla/reports/pen_class_001_real_preview_001/report.json
   --sim_report vla/reports/pen_class_001_sim.json \
   --max_steps 450 --seconds 30 \
   --speed 0.30 --gripper_speed 0.20 \
-  --output vla/reports/pen_class_001_real_trial_003
+  --output vla/reports/pen_class_001_real_trial_001 \
   --execute
 ```
 

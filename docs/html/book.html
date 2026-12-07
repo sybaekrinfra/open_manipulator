@@ -1323,7 +1323,7 @@ python3 -m json.tool vla/checkpoints/pen_class_001/best/omx_policy.json
 <li><strong>속도 제한이 시연 속도보다 느립니다.</strong> 가상 시험은 <code>0.3 rad/s</code>로 제한되어 450스텝 모두 제한에 걸렸고 펜 높이는 <code>0</code>이었습니다. 실제 시연에서 팔은 최대 1~1.6 rad/s로 움직였습니다. 가상 영상은 실물 영상으로 학습한 모델에는 낯설다는 영향도 섞여 있어 원인을 하나로 단정할 수 없습니다.</li>
 </ol>
 <h2>11.2. 실행 순서</h2>
-<p>모든 명령은 호스트(컨테이너 밖)의 <code>~/open_manipulator</code>에서 실행합니다. <strong>0~2단계는 로봇을 움직이지 않습니다.</strong></p>
+<p>모든 명령은 호스트(컨테이너 밖)의 <code>~/open_manipulator</code>에서 실행합니다. <strong>0~3단계는 로봇을 움직이지 않습니다.</strong></p>
 <h3>0. 가상 시험 보고서 만들기 (필수)</h3>
 <p><code>--execute</code>는 같은 체크포인트·같은 시작 시연의 가상 보고서가 있어야 합니다.</p>
 <pre><code class="language-bash">./vla/run.sh sim \
@@ -1344,7 +1344,11 @@ python3 -m json.tool vla/checkpoints/pen_class_001/best/omx_policy.json
   --checkpoint vla/checkpoints/pen_class_001/best \
   --start_episode demo_11 --show_start
 </code></pre>
-<p>출력된 <code>Training start [rad]</code>에 로봇을 맞춥니다. 허용 오차는 모든 관절 <code>0.10 rad</code>입니다. Leader로 맞춘 뒤 <strong>Leader 터미널을 Ctrl+C로 종료</strong>합니다. 펜은 수집 때와 같은 자리에 둡니다.</p>
+<p>출력된 <code>Training start [rad]</code>에 로봇을 맞춥니다. 허용 오차는 모든 관절 <code>0.10 rad</code>입니다. 맞추는 동안 다른 터미널에서 현재 자세와의 차이를 실시간으로 볼 수 있습니다(명령은 보내지 않습니다).</p>
+<pre><code class="language-bash">source /opt/ros/jazzy/setup.bash
+/usr/bin/python3 vla/check_start.py
+</code></pre>
+<p>모든 관절이 맞으면 줄 끝에 <code>| OK</code>가, 아니면 <code>| move:</code>와 맞춰야 할 관절이 나옵니다. Ctrl+C로 끝냅니다. Leader로 맞춘 뒤 <strong>Leader 터미널을 Ctrl+C로 종료</strong>합니다. 펜은 수집 때와 같은 자리에 둡니다.</p>
 <h3>3. 미리보기 (로봇 안 움직임)</h3>
 <pre><code class="language-bash">./vla/run.sh real \
   --bundle vla/datasets/pen_class_001 \
@@ -1368,7 +1372,7 @@ python3 -m json.tool vla/reports/pen_class_001_real_preview_001/report.json
   --output vla/reports/pen_class_001_real_short_001 --execute
 </code></pre>
 <p><code>--speed 0.30 --gripper_speed 0.20</code>은 이 프로그램이 허용하는 최댓값입니다. 처음 접근 방향과 추종을 확인하는 단계이므로 펜을 들 것으로 기대하지 않습니다.</p>
-<h3>6. 전체 동작 시험</h3>
+<h3>5. 전체 동작 시험</h3>
 <p>로봇과 펜을 시작 상태로 되돌린 뒤 실행합니다. 되돌릴 때 Leader를 썼으면 다시 종료합니다.</p>
 <pre><code class="language-bash">./vla/run.sh real \
   --bundle vla/datasets/pen_class_001 \
@@ -1377,7 +1381,7 @@ python3 -m json.tool vla/reports/pen_class_001_real_preview_001/report.json
   --sim_report vla/reports/pen_class_001_sim.json \
   --max_steps 450 --seconds 30 \
   --speed 0.30 --gripper_speed 0.20 \
-  --output vla/reports/pen_class_001_real_trial_003
+  --output vla/reports/pen_class_001_real_trial_001 \
   --execute
 </code></pre>
 <p>실행마다 <code>--output</code>의 <code>_001</code>을 <code>_002</code>, <code>_003</code>으로 바꿉니다. 중간에 멈추려면 Ctrl+C입니다. 홈 이동과 그리퍼 열기는 자동으로 하지 않습니다.</p>
