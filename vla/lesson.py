@@ -17,7 +17,7 @@ from process_lifecycle import stop_process
 
 
 def result_page(directory,summary):
-    real_manual = os.path.relpath(ROOT/'docs/html/09_REAL_WORKFLOW.html', directory)
+    real_manual = os.path.relpath(ROOT/'docs/html/10_REAL_WORKFLOW.html', directory)
     rows=''.join('<tr><td>'+html.escape(stage['name'])+'</td><td>'+stage['status']+'</td><td>'
                  +f'{stage.get("seconds",0):.1f}s'+'</td><td><a href="'+stage['log']+'">로그</a></td></tr>'
                  for stage in summary['stages'])

@@ -4,7 +4,7 @@
 
 ![Isaac Lab의 OMX-AI와 모나미 펜 작업 장면](assets/monami_20261203/bc/01_overview.png)
 
-*실제 Isaac 실행에서 캡처한 작업 장면입니다. 접촉과 가상 리프트의 단계별 사진·측정 결과는 [8장](08_MONAMI_CASE.md)에 있습니다.*
+*실제 Isaac 실행에서 캡처한 작업 장면입니다. 접촉과 가상 리프트의 단계별 사진·측정 결과는 [9장](09_MONAMI_CASE.md)에 있습니다.*
 
 ## 실습 흐름
 

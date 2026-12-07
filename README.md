@@ -23,8 +23,8 @@ To use the Docker image for running ROS packages and Physical AI tools with the 
 
 - [실행 매뉴얼 Markdown 목차](docs/README.md)
 - [브라우저용 HTML 목차](docs/html/index.html) · [전체 매뉴얼 / 인쇄](docs/html/book.html)
-- [Monami Pen Lift 실행과 화면 확인](docs/html/08_MONAMI_CASE.html)
+- [Monami Pen Lift 실행과 화면 확인](docs/html/09_MONAMI_CASE.html)
 - [LeRobot + SmolVLA + Isaac 실행](vla/README.md)
-- [데이터 수집 → VLA 학습 → 가상 시연 → 실물 시연](docs/html/09_REAL_WORKFLOW.html)
+- [데이터 수집 → VLA 학습 → 가상 시연 → 실물 시연](docs/html/10_REAL_WORKFLOW.html)
 
 현재 VLA 결과는 데이터·모델·시뮬레이션 연결 시험이며, 실물 펜 리프트 성공을 검증한 상태는 아닙니다.
